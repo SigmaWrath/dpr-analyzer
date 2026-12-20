@@ -9,7 +9,7 @@ const {Title, Text} = Typography
 import { DEFAULT_GRAPH_COLOR, partnerColor } from './colors.js';
 import { analyze } from './dpr_core/analyze.js';
 import { parseState, saveFileName, serializeState } from './saveFile.js';
-import Plot from 'react-plotly.js';
+import Plotly from './plotly.js';
 
 import {
   DndContext,
