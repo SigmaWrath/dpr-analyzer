@@ -133,9 +133,9 @@ With it off, natural 1s and 20s are treated like any other roll.
 | **Bottom right: Average Damage per AC** | The same averages as numbers, with your Test AC in color |
 | **Top right: Damage Distributions** | A 3D view of the damage distribution at every AC in your range |
 
-Probabilities go from 0 to 1, so 0.05 means 5%.
+You can hover over any chart to see its values. Probabilities are rounded to two decimal places, so a very unlikely result can show as 0.00%.
 
-You can hover over any chart for exact values. Drag the 3D chart to rotate it and scroll to zoom. Each chart also has a toolbar in its top right corner, where you can download it as an image.
+Drag the 3D chart to rotate it and scroll to zoom. Each chart also has a toolbar in its top right corner, where you can download it as an image.
 
 ## Saving and importing builds
 

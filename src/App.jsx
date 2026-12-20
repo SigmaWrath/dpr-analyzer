@@ -49,7 +49,6 @@ import { CSS } from "@dnd-kit/utilities";
         Make graph positioning robust to browser.
 
         Fonts for graphs. Also density of ticks for higher damage. Labels get too close to number when # of digits increases.
-          Probabilities in %?
     2. PHASE 8: Add remaining formula features to python dpr_core
           Final new features before wrap-up:
             2. Crit/fail —— in progress
@@ -1049,6 +1048,8 @@ function AveragesGraph({ graphColor, resultAvgs }) {
 
 }
 
+const PERCENT_TICKS = "~%" // percentages without trailing zeros, such as 0.5% and 2%
+
 function CrossSectionGraph({ lastTestAC, graphColor, crossSection }) {
   const crossRef = useRef(null);
 
@@ -1060,6 +1061,7 @@ function CrossSectionGraph({ lastTestAC, graphColor, crossSection }) {
       x: damageValues,
       y: probabilities,
       type: "bar",
+      hovertemplate: "Damage: %{x}<br>Probability: %{y:.2%}<extra></extra>",
       marker: {
         color: graphColor,
         line: { width: 1.5, color: graphColor }
@@ -1072,7 +1074,11 @@ function CrossSectionGraph({ lastTestAC, graphColor, crossSection }) {
       paper_bgcolor : "#141414",
       font: { color : "white" },
       xaxis: { title : {text : "Damage", standoff : 8}, /*tickmode: "linear"*/ }, 
-      yaxis: { title : {text : "Probability"} }, 
+      yaxis: {
+        title : {text : "Probability"},
+        tickformat: PERCENT_TICKS,
+        ...(probabilities.length == 0 && { range: [0, 1] })
+      },
       autosize : true,
       margin: { l: 45, r: 25, t: 50, b: 130 }
     };
@@ -1135,7 +1141,7 @@ function ThreeDGraph({ graphColor, lowColor, lastMinAC, threeD }) {
       y: y1,
       z: z1, 
       type: 'surface', 
-      hovertemplate: "Damage: %{x}<br>"+"AC: %{y}<br>"+"Probability: %{z}<br><extra></extra>",
+      hovertemplate: "Damage: %{x}<br>"+"AC: %{y}<br>"+"Probability: %{z:.2%}<br><extra></extra>",
       surfacecolor: surfacecolor,
       colorscale: [[0, lowColor], [1, graphColor]],
       showscale: false
@@ -1174,6 +1180,8 @@ function ThreeDGraph({ graphColor, lowColor, lastMinAC, threeD }) {
        },
         zaxis: { 
           title: {text : "Probability"},
+          tickformat: PERCENT_TICKS,
+          ...(threeD == null && { range: [0, 1] }),
           gridcolor: "white",
           zerolinecolor: "white",
           //spikecolor: "white",
