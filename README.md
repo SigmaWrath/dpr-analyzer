@@ -1,8 +1,8 @@
 # DPR Analyzer
 
-A damage calculator for Dungeons & Dragons 5e. Describe the attacks your character makes in a round, and DPR Analyzer shows how much damage they deal against any range of Armor Classes (ACs): the average, and the exact odds of every possible total.
+A damage calculator for Dungeons & Dragons 5e/5.5e. Describe the attacks your character makes in a round, and DPR Analyzer shows how much damage they deal against any range of Armor Classes (ACs): the average, and the exact odds of every possible total.
 
-**[Open DPR Analyzer](https://sigmawrath.github.io/dpr-analyzer/)**: it runs entirely in your browser, with nothing to install.
+**[Open DPR Analyzer](https://sigmawrath.github.io/dpr-analyzer/)**
 
 ![DPR Analyzer showing a paladin build with three attacks and their results](docs/screenshot.jpg)
 
