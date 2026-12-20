@@ -6,7 +6,7 @@ import { CheckOutlined, DeleteOutlined, EditOutlined, EllipsisOutlined, HomeOutl
       // this completely broke everything omg, but gotta do it eventually
 import './App.css'
 const {Title, Text} = Typography
-import axios from 'axios';
+import { analyze } from './dpr_core/analyze.js';
 import Plot from 'react-plotly.js';
 
 import {
@@ -274,8 +274,6 @@ function AttackInput(
   },
 ) {
 
-  const [saveType, setSaveType] = useState('SAVE')
-
   const [nameError, setNameError] = useState('')
   const [damageError, setDamageError] = useState('')
   const [toHitError, setToHitError] = useState('')
@@ -288,7 +286,7 @@ function AttackInput(
     dprAttacks.forEach( attack => {
       if ( attack.name==attackName.trim() && !( attack.damagef==damageValue.replace(/[\s\u00A0\u200B-\u200D\uFEFF]/g, '')
             && ((attack.hitf==attackValue.replace(/[\s\u00A0\u200B-\u200D\uFEFF]/g, '') && !switchState) || 
-                ((attack.hitf==saveType) && switchState)) ) ) {
+                ((attack.hitf==saveOption) && switchState)) ) ) {
         setNameError('error')
         isError = true
       }
@@ -311,17 +309,17 @@ function AttackInput(
       setToHitError('')
     }
 
-  }, [damageValue, attackValue, saveType, attackName, switchState, dprAttacks])
+  }, [damageValue, attackValue, saveOption, attackName, switchState, dprAttacks])
 
   // Function to check a whether a string is a valid DiceFormula
   const checkFormulaPattern = (pattern) => {
     var isFormula = true
 
-    const soleDie = /^d\d+$/
-    const diceRoll = /^\d+d\d+$/
-    const advDiceRoll = /^Ad\d+$/
-    const dadvDiceRoll = /^Dd\d+$/
-    const elvenDiceRoll = /^Ed\d+$/
+    const soleDie = /^d0*[1-9]\d*$/ // a die needs at least 1 side
+    const diceRoll = /^\d+d0*[1-9]\d*$/
+    const advDiceRoll = /^Ad0*[1-9]\d*$/
+    const dadvDiceRoll = /^Dd0*[1-9]\d*$/
+    const elvenDiceRoll = /^Ed0*[1-9]\d*$/
     const modifier = /^\d+$/
     const validTerms = [soleDie, diceRoll, 
                         advDiceRoll, dadvDiceRoll, elvenDiceRoll, 
@@ -417,10 +415,7 @@ function AttackInput(
                 variant='filled'
                 style={{ width: '18vw' }}
                 value={saveOption}
-                onChange={value => {
-                  setSaveType(value)
-                  setSaveOption(value)
-                }}
+                onChange={setSaveOption}
                 options={[
                   { value: 'SAVE', label: 'No damage on success' },
                   { value: 'SAVE HALF', label: 'Half damage on success' },
@@ -447,7 +442,7 @@ function AttackInput(
               attackName={attackName}
               damageValue={damageValue}
               attackValue={attackValue}
-              saveType={saveType}
+              saveType={saveOption}
               numValue={numValue}
               switchState={switchState}
               dprAttacks={dprAttacks}
@@ -815,6 +810,7 @@ function AnalyzerConfiguration({
   const [isCrit, setIsCrit] = useState(false)
 
   const [isLoading, setIsLoading] = useState(false)
+  const isACBlank = minAC=='' || maxAC=='' || testAC==''
 
   useEffect( () => {
     if (Number(minAC)>=Number(maxAC)) {
@@ -844,16 +840,13 @@ function AnalyzerConfiguration({
     setLastTestAC(testAC)
     setLastGraphColor(graphColor)
     setLastMinAC(minAC)
+    // Let the loading state show up first, since the analysis blocks the page while it runs
+    await new Promise(resolve => setTimeout(resolve, 20))
     try {
-      const response1 = await axios.post('http://localhost:5001/api/averages', payload());
-      setResultAvgs(response1.data.result)
-      console.log(response1.data.result)
-
-      const response2 = await axios.post('http://localhost:5001/api/cross-section', payload());
-      setCrossSection(response2.data.result)
-
-      const response3 = await axios.post('http://localhost:5001/api/three-d', payload());
-      setThreeD(response3.data.result)
+      const result = analyze(payload())
+      setResultAvgs(result.averages)
+      setCrossSection(result.crossSection)
+      setThreeD(result.threeD)
     } catch (err) {
       console.error('Error:', err);
     }
@@ -928,7 +921,7 @@ function AnalyzerConfiguration({
           variant='solid' 
           icon={<CheckOutlined />}
           style={{paddingLeft: 15, paddingRight: 15, marginTop: 6, marginLeft: 0}} 
-          disabled={(acError=='error' || dprAttacks.length==0) ? true : false}
+          disabled={acError=='error' || isACBlank || dprAttacks.length==0}
           loading={isLoading}
           onClick={handleSubmit}
         >Analyze</Button>
@@ -1125,7 +1118,9 @@ function ThreeDGraph({ lastGraphColor, lastMinAC, threeD }) {
 
     var layout = {
       title: {
-        text: 'Damage Distributions for ACs 10 to 25',
+        text: threeD != null
+          ? `Damage Distributions for ACs ${y1[0]} to ${y1.at(-1)}`
+          : 'Damage Distributions per AC',
         yanchor: "center", 
         y: 0.96, 
         pad: { t: 5 }
