@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef, forwardRef } from 'react'
 import { Input, Space, Switch, ConfigProvider, theme, Button, Card, Flex, FloatButton,
-            Tooltip, Typography, ColorPicker, Checkbox, Col, Row, Select} from "antd";
-import { CheckOutlined, DeleteOutlined, EditOutlined, EllipsisOutlined, HomeOutlined, MenuOutlined, MinusOutlined, PlusOutlined, QuestionCircleOutlined, SaveOutlined } from '@ant-design/icons';
+            Tooltip, Typography, ColorPicker, Checkbox, Col, Row, Select, message} from "antd";
+import { CheckOutlined, DeleteOutlined, EditOutlined, EllipsisOutlined, ImportOutlined, MenuOutlined, MinusOutlined, PlusOutlined, QuestionCircleOutlined, SaveOutlined } from '@ant-design/icons';
 // import '@ant-design/v5-patch-for-react-19'; 
       // this completely broke everything omg, but gotta do it eventually
 import './App.css'
 const {Title, Text} = Typography
 import { analyze } from './dpr_core/analyze.js';
+import { parseState, saveFileName, serializeState } from './saveFile.js';
 import Plot from 'react-plotly.js';
 
 import {
@@ -93,8 +94,7 @@ import { CSS } from "@dnd-kit/utilities";
 //    1. Confirmation Modal for removing attack cards? (or for editing cards)
 //    3. Perhaps: an ability to let you zoom into the graphs, or temporarily make them full screen.
 
-// Idea: Ability to save config from website as a JSON file? And then reupload later. 
-// UI would be a float button that opens up a drawer for this.
+const HELP_URL = 'https://github.com/SigmaWrath/dpr-analyzer#readme'
 
 function SaveSwitch({
   switchState, 
@@ -791,26 +791,33 @@ function AttackDisplay({
   );
 }
 
+// AC inputs only take numbers of up to 2 digits
+const AC_COUNT = {
+  max: 2,
+  exceedFormatter: (txt, { max }) => txt.replace(/\D/g, '').slice(0, max)
+}
+
+// Whether the analysis can run with the given settings
+function canAnalyze(attacks, { min, max, test }) {
+  return attacks.length>0 && min!='' && max!='' && test!='' && Number(min)<Number(max)
+}
+
 function AnalyzerConfiguration({
-  buildTitle,
   dprAttacks,
-  setLastTestAC,
-  setLastGraphColor,
-  setLastMinAC,
-  setResultAvgs,
-  setCrossSection,
-  setThreeD
+  minAC,
+  maxAC,
+  testAC,
+  graphColor,
+  isCrit,
+  setMinAC,
+  setMaxAC,
+  setTestAC,
+  setGraphColor,
+  setIsCrit,
+  isLoading,
+  onAnalyze
 }) {
   const [acError, setACError] = useState('')
-
-  const [minAC, setMinAC] = useState('10')
-  const [maxAC, setMaxAC] = useState('25')
-  const [testAC, setTestAC] = useState('15')
-  const [graphColor, setGraphColor] = useState('#21b1ceff') //21b1cef2
-  const [isCrit, setIsCrit] = useState(false)
-
-  const [isLoading, setIsLoading] = useState(false)
-  const isACBlank = minAC=='' || maxAC=='' || testAC==''
 
   useEffect( () => {
     if (Number(minAC)>=Number(maxAC)) {
@@ -820,42 +827,6 @@ function AnalyzerConfiguration({
     }
 
   }, [minAC, maxAC])
-
-  const payload = () => {
-    return {
-      title : buildTitle,
-      attacks : dprAttacks,
-      acs : {
-        min : minAC,
-        max : maxAC,
-        test : testAC
-      },
-      theme : graphColor,
-      isCritFail : isCrit
-    }
-  }
-
-  const handleSubmit = async () => {
-    setIsLoading(true)
-    setLastTestAC(testAC)
-    setLastGraphColor(graphColor)
-    setLastMinAC(minAC)
-    // Let the loading state show up first, since the analysis blocks the page while it runs
-    await new Promise(resolve => setTimeout(resolve, 20))
-    try {
-      const result = analyze(payload())
-      setResultAvgs(result.averages)
-      setCrossSection(result.crossSection)
-      setThreeD(result.threeD)
-    } catch (err) {
-      console.error('Error:', err);
-    }
-    setIsLoading(false)
-  };
-
-  const toggleCrits = () => {
-    setIsCrit(!isCrit)
-  }
 
   return (
     <div class="attack-input">
@@ -869,10 +840,7 @@ function AnalyzerConfiguration({
         >
           <Input 
             addonBefore="Min AC: " 
-            count = {{
-              max: 2, 
-              exceedFormatter: (txt, { max }) => runes(txt).slice(0, max).join('')
-            }}
+            count={AC_COUNT}
             status={acError}
             value={minAC}
             onChange={ (e)=> setMinAC(e.target.value.replace(/\D/g, '')) }
@@ -887,10 +855,7 @@ function AnalyzerConfiguration({
         >
           <Input 
             addonBefore="Max AC: " 
-            count = {{
-              max: 2, 
-              exceedFormatter: (txt, { max }) => runes(txt).slice(0, max).join('')
-            }}
+            count={AC_COUNT}
             status={acError}
             value={maxAC}
             onChange={ (e)=> setMaxAC(e.target.value.replace(/\D/g, '')) }
@@ -898,10 +863,7 @@ function AnalyzerConfiguration({
         </Tooltip>
         <Input 
             addonBefore="Test AC: " 
-            count = {{
-              max: 2, 
-              exceedFormatter: (txt, { max }) => runes(txt).slice(0, max).join('')
-            }}
+            count={AC_COUNT}
             value={testAC}  
             onChange={ (e)=> setTestAC(e.target.value.replace(/\D/g, '')) }
           />
@@ -915,15 +877,15 @@ function AnalyzerConfiguration({
             setGraphColor(c.toHexString());
           }}
         />
-        <Checkbox onChange={toggleCrits}>Evaluate Crit/Fail</Checkbox>
+        <Checkbox checked={isCrit} onChange={e => setIsCrit(e.target.checked)}>Evaluate Crit/Fail</Checkbox>
         <Button 
           color='green' 
           variant='solid' 
           icon={<CheckOutlined />}
           style={{paddingLeft: 15, paddingRight: 15, marginTop: 6, marginLeft: 0}} 
-          disabled={acError=='error' || isACBlank || dprAttacks.length==0}
+          disabled={!canAnalyze(dprAttacks, { min: minAC, max: maxAC, test: testAC })}
           loading={isLoading}
-          onClick={handleSubmit}
+          onClick={onAnalyze}
         >Analyze</Button>
       </Space>
       
@@ -1239,6 +1201,99 @@ function App() {
   const [crossSection, setCrossSection] = useState([])
   const [threeD, setThreeD] = useState(null)
 
+  const [minAC, setMinAC] = useState('10')
+  const [maxAC, setMaxAC] = useState('25')
+  const [testAC, setTestAC] = useState('15')
+  const [graphColor, setGraphColor] = useState('#21b1ceff') //21b1cef2
+  const [isCrit, setIsCrit] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
+
+  const [messageApi, messageHolder] = message.useMessage()
+  const importRef = useRef(null)
+
+  // Everything that goes into a save file
+  const currentState = () => ({
+    title: buildTitle,
+    attacks: dprAttacks,
+    acs: { min: minAC, max: maxAC, test: testAC },
+    graphColor,
+    isCritFail: isCrit,
+    input: {
+      name: attackName,
+      damage: damageValue,
+      attackRoll: attackValue,
+      isSave: switchState,
+      saveType: saveOption,
+      times: String(numValue)
+    }
+  })
+
+  const runAnalysis = async (state) => {
+    setIsLoading(true)
+    setLastTestAC(state.acs.test)
+    setLastGraphColor(state.graphColor)
+    setLastMinAC(state.acs.min)
+    // Let the loading state show up first, since the analysis blocks the page while it runs
+    await new Promise(resolve => setTimeout(resolve, 20))
+    try {
+      const result = analyze(state)
+      setResultAvgs(result.averages)
+      setCrossSection(result.crossSection)
+      setThreeD(result.threeD)
+    } catch (err) {
+      console.error('Error:', err);
+      messageApi.error("Something went wrong, so the build couldn't be analyzed")
+    }
+    setIsLoading(false)
+  };
+
+  const saveToFile = () => {
+    const url = URL.createObjectURL(new Blob([serializeState(currentState())], { type: 'application/json' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = saveFileName(buildTitle)
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000) // give the download time to start
+  }
+
+  const importFromFile = async (event) => {
+    const file = event.target.files[0]
+    event.target.value = '' // so that the same file can be imported again
+    if (!file) return
+
+    let state
+    try {
+      state = parseState(await file.text())
+    } catch (err) {
+      messageApi.error(err.message)
+      return
+    }
+
+    setBuildTitle(state.title)
+    setAttacks(state.attacks)
+    setMinAC(state.acs.min)
+    setMaxAC(state.acs.max)
+    setTestAC(state.acs.test)
+    setGraphColor(state.graphColor)
+    setIsCrit(state.isCritFail)
+    setAttackName(state.input.name)
+    setDamageValue(state.input.damage)
+    setAttackValue(state.input.attackRoll)
+    setSwitchState(state.input.isSave)
+    setSaveOption(state.input.saveType)
+    setNumValue(state.input.times)
+    messageApi.success(`Imported "${state.title}"`)
+
+    if (canAnalyze(state.attacks, state.acs)) {
+      runAnalysis(state)
+    } else {
+      // Don't leave the previous build's results on screen
+      setResultAvgs([])
+      setCrossSection([])
+      setThreeD(null)
+    }
+  }
+
   return (
     <>
       <ConfigProvider theme=
@@ -1246,6 +1301,7 @@ function App() {
           algorithm: theme.darkAlgorithm
         }}
       >
+        {messageHolder}
         <div class="grid-container">
           <div class="item1">
             <CrossSectionGraph 
@@ -1309,14 +1365,19 @@ function App() {
             </div>
               <div class='footer' style={{paddingTop: 25}}>
                 <AnalyzerConfiguration 
-                    buildTitle={buildTitle}
                     dprAttacks={dprAttacks}
-                    setLastTestAC={setLastTestAC}
-                    setLastGraphColor={setLastGraphColor}
-                    setLastMinAC={setLastMinAC}
-                    setResultAvgs={setResultAvgs}
-                    setCrossSection={setCrossSection}
-                    setThreeD={setThreeD}
+                    minAC={minAC}
+                    maxAC={maxAC}
+                    testAC={testAC}
+                    graphColor={graphColor}
+                    isCrit={isCrit}
+                    setMinAC={setMinAC}
+                    setMaxAC={setMaxAC}
+                    setTestAC={setTestAC}
+                    setGraphColor={setGraphColor}
+                    setIsCrit={setIsCrit}
+                    isLoading={isLoading}
+                    onAnalyze={() => runAnalysis(currentState())}
                 />
               </div>
           </div>
@@ -1338,16 +1399,24 @@ function App() {
           style={{ insetInlineEnd: 24, color: '#ffffff'}} // TODO: color customization for child icons (purple question mark, etc.)
           icon={<EllipsisOutlined />}
         >
-          <Tooltip title={"Back to Home"} placement='left'>
-            <FloatButton type='default' icon={<HomeOutlined />}/>
+          <Tooltip title={"Import"} placement='left'>
+            <FloatButton type='default' icon={<ImportOutlined />} onClick={() => importRef.current.click()} />
           </Tooltip>
           <Tooltip title={"Save"} placement='left'>
-            <FloatButton type='primary' icon={<SaveOutlined />} />
+            <FloatButton type='primary' icon={<SaveOutlined />} onClick={saveToFile} />
           </Tooltip>
           <Tooltip title={"Help"} placement='left'>
-            <FloatButton type='default' icon={<QuestionCircleOutlined />}/>
+            <FloatButton type='default' icon={<QuestionCircleOutlined />} href={HELP_URL} target='_blank' />
           </Tooltip>
         </FloatButton.Group>
+        <input
+          ref={importRef}
+          type="file"
+          accept=".json,application/json"
+          aria-label="Import a saved build"
+          style={{ display: 'none' }}
+          onChange={importFromFile}
+        />
       </ConfigProvider>
     </>
   )
