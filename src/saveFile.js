@@ -3,9 +3,10 @@ import { DiceFormula } from './dpr_core/DiceFormula.js'
 const APP_ID = 'dpr-analyzer'
 const VERSION = 1
 const SAVE_TYPES = ['SAVE', 'SAVE HALF']
+const HEX_COLOR = /^#([0-9a-f]{6}|[0-9a-f]{8})$/i
 
 // The contents of a save file. `state` is everything needed to restore the analyzer:
-//   {title, attacks, acs: {min, max, test}, graphColor, isCritFail, input}
+//   {title, attacks, acs: {min, max, test}, graphColor, lowColor, isCritFail, input}
 export function serializeState(state) {
   return JSON.stringify({ app: APP_ID, version: VERSION, ...state }, null, 2)
 }
@@ -42,14 +43,17 @@ export function parseState(text) {
     check(typeof ac === 'string' && /^\d{0,2}$/.test(ac), `the ${key} AC`)
     acs[key] = ac
   }
-  check(/^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(data.graphColor), 'the graph color')
+  // A lowColor of null means that it automatically matches the graph color. Older files don't have one.
+  const { graphColor, lowColor = null } = data
+  check(HEX_COLOR.test(graphColor) && (lowColor === null || HEX_COLOR.test(lowColor)), 'the graph color')
   check(typeof data.isCritFail === 'boolean', 'the crit/fail setting')
 
   return {
     title: data.title,
     attacks,
     acs,
-    graphColor: data.graphColor,
+    graphColor,
+    lowColor,
     isCritFail: data.isCritFail,
     input: parseInput(data.input),
   }

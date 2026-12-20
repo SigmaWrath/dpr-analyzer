@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef, forwardRef } from 'react'
 import { Input, Space, Switch, ConfigProvider, theme, Button, Card, Flex, FloatButton,
-            Tooltip, Typography, ColorPicker, Checkbox, Col, Row, Select, message} from "antd";
+            Tooltip, Typography, ColorPicker, Checkbox, Col, Row, Segmented, Select, message} from "antd";
 import { CheckOutlined, DeleteOutlined, EditOutlined, EllipsisOutlined, ImportOutlined, MenuOutlined, MinusOutlined, PlusOutlined, QuestionCircleOutlined, SaveOutlined } from '@ant-design/icons';
 // import '@ant-design/v5-patch-for-react-19'; 
       // this completely broke everything omg, but gotta do it eventually
 import './App.css'
 const {Title, Text} = Typography
+import { DEFAULT_GRAPH_COLOR, partnerColor } from './colors.js';
 import { analyze } from './dpr_core/analyze.js';
 import { parseState, saveFileName, serializeState } from './saveFile.js';
 import Plot from 'react-plotly.js';
@@ -802,17 +803,66 @@ function canAnalyze(attacks, { min, max, test }) {
   return attacks.length>0 && min!='' && max!='' && test!='' && Number(min)<Number(max)
 }
 
+// Picks both graph colors: the main one, and the one that the 3D graph blends into at its low end.
+// When lowColor is null, it automatically matches the main color.
+function GraphColorPicker({ graphColor, lowColor, setGraphColor, setLowColor }) {
+  const [editing, setEditing] = useState('main')
+  const shownLowColor = lowColor ?? partnerColor(graphColor)
+
+  return (
+    <ColorPicker
+      value={editing=='main' ? graphColor : shownLowColor}
+      onChange={c => (editing=='main' ? setGraphColor : setLowColor)(c.toHexString())}
+      panelRender={panel => (
+        <div>
+          <Segmented
+            block
+            size="small"
+            style={{ marginBottom: 12 }}
+            value={editing}
+            onChange={setEditing}
+            options={[
+              { value: 'low', label: '3D Secondary' },
+              { value: 'main', label: 'Main' },
+            ]}
+          />
+          {panel}
+          <Checkbox
+            style={{ marginTop: 12 }}
+            checked={lowColor==null}
+            onChange={e => setLowColor(e.target.checked ? null : shownLowColor)}
+          >
+            Auto-match 3D Secondary
+          </Checkbox>
+        </div>
+      )}
+    >
+      <Button style={{ marginTop: 12, paddingLeft: 4, paddingRight: 8 }}>
+        <span style={{
+          width: 22,
+          height: 22,
+          borderRadius: 4,
+          background: `linear-gradient(225deg, ${graphColor} 50%, ${shownLowColor} 50%)`
+        }} />
+        Graph Color
+      </Button>
+    </ColorPicker>
+  )
+}
+
 function AnalyzerConfiguration({
   dprAttacks,
   minAC,
   maxAC,
   testAC,
   graphColor,
+  lowColor,
   isCrit,
   setMinAC,
   setMaxAC,
   setTestAC,
   setGraphColor,
+  setLowColor,
   setIsCrit,
   isLoading,
   onAnalyze
@@ -869,13 +919,11 @@ function AnalyzerConfiguration({
           />
       </Flex>
       <Space style={{ display: 'flex', justifyContent: 'space-between', width: '28vw' }}>
-        <ColorPicker
-          style={{marginTop: 12}}
-          value={graphColor}
-          showText={color => <span>Graph Color</span>}
-          onChange={c => {
-            setGraphColor(c.toHexString());
-          }}
+        <GraphColorPicker
+          graphColor={graphColor}
+          lowColor={lowColor}
+          setGraphColor={setGraphColor}
+          setLowColor={setLowColor}
         />
         <Checkbox checked={isCrit} onChange={e => setIsCrit(e.target.checked)}>Evaluate Crit/Fail</Checkbox>
         <Button 
@@ -895,7 +943,7 @@ function AnalyzerConfiguration({
 
 function AverageLine({ 
   lastTestAC, 
-  lastGraphColor, 
+  graphColor, 
   lineCore 
 }) {
   const ac = lineCore[0]
@@ -905,7 +953,7 @@ function AverageLine({
     <div>
       <Text style={{fontSize: '22px'}}>
         { ac==Number(lastTestAC) 
-            ? <div><span className='formula-label'>AC {ac}: </span> <span style={{color: lastGraphColor}}> {damage} </span></div> 
+            ? <div><span className='formula-label'>AC {ac}: </span> <span style={{color: graphColor}}> {damage} </span></div> 
             : <div><span className='formula-label'>AC {ac}: </span> {damage}</div> }
       </Text>
     </div>
@@ -914,7 +962,7 @@ function AverageLine({
 
 function AveragesDisplay({
   lastTestAC,
-  lastGraphColor,
+  graphColor,
   resultAvgs
 }) {
 
@@ -925,7 +973,7 @@ function AveragesDisplay({
     column1.push(
       <AverageLine 
         lastTestAC={lastTestAC}
-        lastGraphColor={lastGraphColor}
+        graphColor={graphColor}
         lineCore={avgs[i]}
       />
     )
@@ -936,7 +984,7 @@ function AveragesDisplay({
     column2.push(
       <AverageLine
         lastTestAC={lastTestAC}
-        lastGraphColor={lastGraphColor}
+        graphColor={graphColor}
         lineCore={avgs[i]}
       />
     )
@@ -956,7 +1004,13 @@ function AveragesDisplay({
   )
 }
 
-function AveragesGraph({ lastGraphColor, resultAvgs }) {
+// Runs on the next frame, so that dragging in the color picker redraws at most once per frame
+function restyleOnNextFrame(plotRef, style) {
+  const frame = requestAnimationFrame(() => Plotly.restyle(plotRef.current, style))
+  return () => cancelAnimationFrame(frame)
+}
+
+function AveragesGraph({ graphColor, resultAvgs }) {
   const plotRef = useRef(null);
 
   useEffect(() => {
@@ -968,7 +1022,7 @@ function AveragesGraph({ lastGraphColor, resultAvgs }) {
       y: avgDamage,
       type: "bar",
       marker: {
-        color: lastGraphColor,
+        color: graphColor,
         line: { width: 1.5, color: "transparent" }
       }
     };
@@ -984,16 +1038,18 @@ function AveragesGraph({ lastGraphColor, resultAvgs }) {
       margin: { l: 45, r: 25, t: 50, b: 130 }
     };
 
-    const config = { responsive: true };
+    const config = { responsive: true, displaylogo: false };
 
     Plotly.newPlot(plotRef.current, [trace], layout, config);
   }, [resultAvgs]);
+
+  useEffect(() => restyleOnNextFrame(plotRef, { 'marker.color': graphColor }), [graphColor]);
 
   return <div ref={plotRef}  />
 
 }
 
-function CrossSectionGraph({ lastTestAC, lastGraphColor, crossSection }) {
+function CrossSectionGraph({ lastTestAC, graphColor, crossSection }) {
   const crossRef = useRef(null);
 
   useEffect(() => {
@@ -1005,8 +1061,8 @@ function CrossSectionGraph({ lastTestAC, lastGraphColor, crossSection }) {
       y: probabilities,
       type: "bar",
       marker: {
-        color: lastGraphColor,
-        line: { width: 1.5, color: lastGraphColor }
+        color: graphColor,
+        line: { width: 1.5, color: graphColor }
       }
     };
 
@@ -1021,15 +1077,22 @@ function CrossSectionGraph({ lastTestAC, lastGraphColor, crossSection }) {
       margin: { l: 45, r: 25, t: 50, b: 130 }
     };
 
-    const config = { responsive: true };
+    const config = { responsive: true, displaylogo: false };
 
     Plotly.newPlot(crossRef.current, [trace], layout, config);
   }, [crossSection]);
 
+  useEffect(() => restyleOnNextFrame(crossRef, {
+    'marker.color': graphColor,
+    'marker.line.color': graphColor
+  }), [graphColor]);
+
   return <div ref={crossRef}  />
 }
 
-function ThreeDGraph({ lastGraphColor, lastMinAC, threeD }) {
+const MIN_3D_RECOLOR_INTERVAL = 100 // milliseconds
+
+function ThreeDGraph({ graphColor, lowColor, lastMinAC, threeD }) {
   const threeRef = useRef(null)
   const [camera, setCamera] = useState(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -1074,7 +1137,7 @@ function ThreeDGraph({ lastGraphColor, lastMinAC, threeD }) {
       type: 'surface', 
       hovertemplate: "Damage: %{x}<br>"+"AC: %{y}<br>"+"Probability: %{z}<br><extra></extra>",
       surfacecolor: surfacecolor,
-      colorscale: [[0, "#bcf4ffff"], [1, lastGraphColor]], //bcf4ffff
+      colorscale: [[0, lowColor], [1, graphColor]],
       showscale: false
     }; // enable color gradient here
 
@@ -1127,7 +1190,7 @@ function ThreeDGraph({ lastGraphColor, lastMinAC, threeD }) {
       }
     };
 
-    Plotly.newPlot(threeRef.current, [z_data], layout);
+    Plotly.newPlot(threeRef.current, [z_data], layout, { displaylogo: false });
 
     const handleRelayout = (eventData) => {
       if (eventData["scene.camera"]) {
@@ -1143,7 +1206,19 @@ function ThreeDGraph({ lastGraphColor, lastMinAC, threeD }) {
         threeRef.current.removeAllListeners("plotly_relayout");
       }
     };
-  }, [size, lastGraphColor, threeD, lastMinAC]);
+  }, [size, threeD, lastMinAC]);
+
+  // Recolor without redrawing the whole graph, which would also reset the camera.
+  // This is slow, so while dragging in the color picker, it only runs every so often.
+  const lastRecolor = useRef(0)
+  useEffect(() => {
+    const wait = Math.max(lastRecolor.current + MIN_3D_RECOLOR_INTERVAL - performance.now(), 0)
+    const timer = setTimeout(() => {
+      Plotly.restyle(threeRef.current, { colorscale: [[[0, lowColor], [1, graphColor]]] })
+      lastRecolor.current = performance.now()
+    }, wait)
+    return () => clearTimeout(timer)
+  }, [graphColor, lowColor]);
   
   return <div ref={threeRef} />
 }
@@ -1195,7 +1270,6 @@ function App() {
 
 
   const [lastTestAC, setLastTestAC] = useState('15')
-  const [lastGraphColor, setLastGraphColor] = useState('#21b1ceff')
   const [lastMinAC, setLastMinAC] = useState('10')
   const [resultAvgs, setResultAvgs] = useState([])
   const [crossSection, setCrossSection] = useState([])
@@ -1204,7 +1278,8 @@ function App() {
   const [minAC, setMinAC] = useState('10')
   const [maxAC, setMaxAC] = useState('25')
   const [testAC, setTestAC] = useState('15')
-  const [graphColor, setGraphColor] = useState('#21b1ceff') //21b1cef2
+  const [graphColor, setGraphColor] = useState(DEFAULT_GRAPH_COLOR)
+  const [lowColor, setLowColor] = useState(null) // null matches graphColor automatically
   const [isCrit, setIsCrit] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
 
@@ -1217,6 +1292,7 @@ function App() {
     attacks: dprAttacks,
     acs: { min: minAC, max: maxAC, test: testAC },
     graphColor,
+    lowColor,
     isCritFail: isCrit,
     input: {
       name: attackName,
@@ -1231,7 +1307,6 @@ function App() {
   const runAnalysis = async (state) => {
     setIsLoading(true)
     setLastTestAC(state.acs.test)
-    setLastGraphColor(state.graphColor)
     setLastMinAC(state.acs.min)
     // Let the loading state show up first, since the analysis blocks the page while it runs
     await new Promise(resolve => setTimeout(resolve, 20))
@@ -1275,6 +1350,7 @@ function App() {
     setMaxAC(state.acs.max)
     setTestAC(state.acs.test)
     setGraphColor(state.graphColor)
+    setLowColor(state.lowColor)
     setIsCrit(state.isCritFail)
     setAttackName(state.input.name)
     setDamageValue(state.input.damage)
@@ -1306,12 +1382,13 @@ function App() {
           <div class="item1">
             <CrossSectionGraph 
               lastTestAC={lastTestAC}
-              lastGraphColor={lastGraphColor}
+              graphColor={graphColor}
               crossSection={crossSection}/>
           </div>
           <div class="item2">
             <ThreeDGraph 
-              lastGraphColor={lastGraphColor}
+              graphColor={graphColor}
+              lowColor={lowColor ?? partnerColor(graphColor)}
               lastMinAC={lastMinAC}
               threeD={threeD}
             />
@@ -1370,11 +1447,13 @@ function App() {
                     maxAC={maxAC}
                     testAC={testAC}
                     graphColor={graphColor}
+                    lowColor={lowColor}
                     isCrit={isCrit}
                     setMinAC={setMinAC}
                     setMaxAC={setMaxAC}
                     setTestAC={setTestAC}
                     setGraphColor={setGraphColor}
+                    setLowColor={setLowColor}
                     setIsCrit={setIsCrit}
                     isLoading={isLoading}
                     onAnalyze={() => runAnalysis(currentState())}
@@ -1383,14 +1462,14 @@ function App() {
           </div>
           <div class="item4">
             <AveragesGraph 
-              lastGraphColor={lastGraphColor}
+              graphColor={graphColor}
               resultAvgs={resultAvgs}/>
           </div>
           <div class="item5">
             <Title level={4} style={{color: '#5f5f5f'}}>Average Damage per AC</Title>
             <AveragesDisplay
               lastTestAC={lastTestAC}
-              lastGraphColor={lastGraphColor}
+              graphColor={graphColor}
               resultAvgs={resultAvgs}/>
           </div> 
         </div>

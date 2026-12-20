@@ -33,7 +33,7 @@ Let's analyze a character who attacks twice with a dagger, with +7 to hit and +3
 
 The charts fill in, and the list in the bottom right shows an average of **7.2** damage per round against AC 15.
 
-To compare builds, change something and click **Analyze** again. The charts only update when you analyze.
+To compare builds, change something and click **Analyze** again. Apart from their colors, the charts only update when you analyze.
 
 ## Adding attacks
 
@@ -109,7 +109,7 @@ These are at the bottom of the middle panel:
 
 - **Min AC** and **Max AC:** the range of ACs to analyze. Min must be lower than Max.
 - **Test AC:** the AC to look at in detail in the top-left chart.
-- **Graph Color:** the color of the charts. It applies the next time you analyze.
+- **Graph Color:** the colors of the charts. **Main** is used for everything, and the 3D chart blends it into **3D Secondary** at the low end. The secondary color matches your main color automatically, unless you pick your own. To go back, check **Auto-match 3D Secondary** in the color picker. The charts change color as you pick.
 - **Evaluate Crit/Fail:** whether to include critical hits and misses.
 
 ### Critical hits and misses

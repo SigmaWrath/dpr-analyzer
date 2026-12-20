@@ -10,6 +10,7 @@ const state = {
   ],
   acs: { min: '10', max: '', test: '15' },
   graphColor: '#21b1ceff',
+  lowColor: '#102030',
   isCritFail: true,
   input: { name: 'Unfinished', damage: '1d', attackRoll: '', isSave: false, saveType: 'SAVE', times: '' },
 }
@@ -24,6 +25,11 @@ test('a saved state can be restored', () => {
 
 test('an empty build can be restored', () => {
   assert.deepEqual(parseWith({ attacks: [] }).attacks, [])
+})
+
+test('the low color can be automatic, and is in files from before it existed', () => {
+  assert.equal(parseWith({ lowColor: null }).lowColor, null)
+  assert.equal(parseWith({ lowColor: undefined }).lowColor, null)
 })
 
 test('the number of attacks may be text, as typed into the input', () => {
@@ -41,7 +47,7 @@ test('rejects files that are not saves', () => {
 test('rejects invalid settings', () => {
   for (const changes of [
     { title: 5 }, { attacks: {} }, { attacks: [null] }, { acs: {} }, { acs: { ...state.acs, min: 'x' } },
-    { acs: { ...state.acs, max: '100' } }, { graphColor: 'url(x)' }, { isCritFail: 'yes' }, { input: null },
+    { acs: { ...state.acs, max: '100' } }, { graphColor: 'url(x)' }, { lowColor: 'red' }, { isCritFail: 'yes' }, { input: null },
   ]) {
     assert.throws(() => parseWith(changes), /has a problem with/, JSON.stringify(changes))
   }

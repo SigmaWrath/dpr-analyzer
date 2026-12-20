@@ -1,0 +1,47 @@
+{
+  "app": "dpr-analyzer",
+  "version": 1,
+  "title": "Adora Lvl 20",
+  "attacks": [
+    {
+      "name": "Greatsword GWF+GWM, Fire's Burn, Divine Favor, Rage, Zealot, Divine Smite 4, Radiant Strikes, Boon of Combat Prowess",
+      "damagef": "2d6+6+1+6+1d10+1d4+2+1d6+2+5d8+1d8",
+      "hitf": "30",
+      "times": 1
+    },
+    {
+      "name": "Greatsword GWF+GWM, Fire's Burn, Divine Favor, Rage, Divine Smite 4, Radiant Strikes, Reckless Attack, Sacred Weapon",
+      "damagef": "2d6+6+1+6+1d10+1d4+2+5d8+1d8",
+      "hitf": "Ad20+6+6+3",
+      "times": 1
+    },
+    {
+      "name": "Greatsword GWF+GWM, Fire's Burn, Divine Favor, Rage, Divine Smite 3, Radiant Strikes, Reckless Attack, Sacred Weapon",
+      "damagef": "2d6+6+1+6+1d10+1d4+2+4d8+1d8",
+      "hitf": "Ad20+6+6+3",
+      "times": 2
+    },
+    {
+      "name": "Otherworldly Slam",
+      "damagef": "1d8+3",
+      "hitf": "1d20+3+6",
+      "times": 1
+    }
+  ],
+  "acs": {
+    "min": "10",
+    "max": "25",
+    "test": "20"
+  },
+  "graphColor": "#e931d4",
+  "lowColor": null,
+  "isCritFail": false,
+  "input": {
+    "name": "",
+    "damage": "",
+    "attackRoll": "",
+    "isSave": false,
+    "saveType": "SAVE",
+    "times": ""
+  }
+}
