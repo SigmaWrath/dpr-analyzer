@@ -1,12 +1,205 @@
-# React + Vite
+# DPR Analyzer
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A damage calculator for Dungeons & Dragons 5e. Describe the attacks your character makes in a round, and DPR Analyzer shows how much damage they deal against any range of Armor Classes (ACs): the average, and the exact odds of every possible total.
 
-Currently, two official plugins are available:
+**[Open DPR Analyzer](https://sigmawrath.github.io/dpr-analyzer/)**: it runs entirely in your browser, with nothing to install.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+![DPR Analyzer showing a paladin build with three attacks and their results](docs/screenshot.jpg)
 
-## Expanding the ESLint configuration
+## Contents
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- [Quick start](#quick-start)
+- [Adding attacks](#adding-attacks)
+- [Dice formulas](#dice-formulas)
+- [Managing your attacks](#managing-your-attacks)
+- [Analysis settings](#analysis-settings)
+- [Reading the results](#reading-the-results)
+- [Saving and importing builds](#saving-and-importing-builds)
+- [How the math works](#how-the-math-works)
+- [Troubleshooting](#troubleshooting)
+- [Development](#development)
+
+## Quick start
+
+Let's analyze a character who attacks twice with a dagger, with +7 to hit and +3 to damage.
+
+1. Fill in the form at the top of the middle panel:
+   - **Attack name:** `Dagger`
+   - **Damage formula:** `1d4+3`
+   - **Attack roll formula:** `1d20+7`
+   - **# of attacks:** `2`
+2. Click **+ Add Attack**. The attack appears as a card below the form.
+3. Click **Analyze** at the bottom of the panel.
+
+The charts fill in, and the list in the bottom right shows an average of **7.2** damage per round against AC 15.
+
+To compare builds, change something and click **Analyze** again. The charts only update when you analyze.
+
+## Adding attacks
+
+| Field | What to enter |
+|---|---|
+| **Attack name** | Any name that isn't already used by a different attack |
+| **Damage formula** | The damage dealt on a hit, such as `2d6+4` |
+| **Attack roll formula** | The roll to hit, including all your bonuses, such as `1d20+7` |
+| **# of attacks** | How many times you make this attack in the round |
+
+**+ Add Attack** becomes available once every field is filled in. **Clear Input** empties the form.
+
+If you add an attack that's identical to an existing one, its count goes up instead of making a second card.
+
+### Saving throws
+
+For effects that call for a saving throw, click the **Attack Roll** switch so that it says **Saving Throw**. Then choose what happens when the target succeeds:
+
+- **No damage on success**
+- **Half damage on success**
+
+Targets are assumed to fail their save 50% of the time, so AC doesn't affect these attacks.
+
+## Dice formulas
+
+Formulas are made of dice and whole numbers, joined with `+`.
+
+| Write | Meaning |
+|---|---|
+| `d8` or `1d8` | One 8-sided die |
+| `3d6` | Three 6-sided dice, added together |
+| `Ad20` | Advantage: roll two d20s and keep the highest |
+| `Dd20` | Disadvantage: roll two d20s and keep the lowest |
+| `Ed20` | Elven Accuracy: roll three d20s and keep the highest |
+| `5` | A flat bonus |
+
+Some examples:
+
+| Situation | Formula |
+|---|---|
+| Greatsword with +4 Strength and a 2d8 smite | `2d6+4+2d8` |
+| Attack at +9 with Bless | `1d20+9+1d4` |
+| Attack at +7 with advantage | `Ad20+7` |
+| Attack that always hits | `99` as the attack roll formula |
+
+Some rules to keep in mind:
+
+- `A`, `D` and `E` must be capital letters, and the `d` must be lowercase.
+- They apply to a single die, so write `Ad6+Ad6` instead of `2Ad6`.
+- Subtraction isn't supported. If you have a penalty, take it out of your bonus: for +9 with a -5 penalty, write `1d20+4`.
+
+A box turns red if its formula isn't valid. Hover over it to see why.
+
+## Managing your attacks
+
+Each attack card has these controls:
+
+| Control | What it does |
+|---|---|
+| **☰** | Drag to reorder the cards. The order doesn't affect the results. |
+| **Pencil** | Moves the attack back into the form so you can change it. Click **+ Add Attack** to put it back. |
+| **+** and **−** | Change the number of attacks. At x0, the card stays but doesn't count. |
+| **Trash can** | Removes the attack |
+
+> [!NOTE]
+> Editing replaces whatever is in the form and takes the attack out of your list until you add it again.
+
+To rename your build, click the pencil next to the title at the top.
+
+## Analysis settings
+
+These are at the bottom of the middle panel:
+
+- **Min AC** and **Max AC:** the range of ACs to analyze. Min must be lower than Max.
+- **Test AC:** the AC to look at in detail in the top-left chart.
+- **Graph Color:** the color of the charts. It applies the next time you analyze.
+- **Evaluate Crit/Fail:** whether to include critical hits and misses.
+
+### Critical hits and misses
+
+With **Evaluate Crit/Fail** on:
+
+- A natural 20 always hits and rolls **all** the damage dice twice. Flat bonuses aren't doubled.
+- A natural 1 always misses.
+- Advantage, disadvantage and Elven Accuracy change the odds of each. For example, advantage raises the chance of a crit from 5% to 9.75%.
+
+Saving throws never crit, and neither do attack rolls without a d20.
+
+With it off, natural 1s and 20s are treated like any other roll.
+
+## Reading the results
+
+| Panel | What it shows |
+|---|---|
+| **Top left: Damage Distribution** | The probability of each damage total against your Test AC. The bar at 0 is the chance of dealing no damage at all. |
+| **Bottom left: Average Damage per AC** | Your average damage against each AC, as a chart |
+| **Bottom right: Average Damage per AC** | The same averages as numbers, with your Test AC in color |
+| **Top right: Damage Distributions** | A 3D view of the damage distribution at every AC in your range |
+
+Probabilities go from 0 to 1, so 0.05 means 5%.
+
+You can hover over any chart for exact values. Drag the 3D chart to rotate it and scroll to zoom. Each chart also has a toolbar in its top right corner, where you can download it as an image.
+
+## Saving and importing builds
+
+Builds aren't saved automatically, so **reloading or closing the page clears them**. To keep one, hover over the **⋯** button in the bottom right corner:
+
+- **Save** downloads your build as a `.json` file, named after its title. It includes your attacks, settings and anything you've typed in the form.
+- **Import** restores a build from one of those files and analyzes it. This **replaces your current build**, so save that first if you want to keep it.
+- **Help** opens this guide.
+
+You can also send a save file to someone else so they can import your build.
+
+## How the math works
+
+DPR Analyzer calculates exact probabilities. It doesn't simulate random rolls, so the same build always gives the same results.
+
+1. Each damage formula becomes a list of every possible total and its probability.
+2. For each AC, the chance to hit is the chance that the attack roll equals or beats the AC. That's combined with the damage, crits and misses to get the odds for a single attack.
+3. The attacks are combined to get the odds for the whole round. They're treated as independent of each other.
+
+It makes some simplifying assumptions:
+
+- Saving throws fail 50% of the time, whatever the save DC.
+- Half damage is rounded down in the damage distributions, but not in the averages. With half-damage saves, the two can differ slightly.
+- Resistances, vulnerabilities and rerolls aren't included.
+- Once-per-turn effects, like Sneak Attack, can't be tied to your first hit. You can estimate them by adding the damage to just one of your attacks.
+
+## Troubleshooting
+
+| Problem | What to check |
+|---|---|
+| **+ Add Attack** is grayed out | Every field in the form needs a value. |
+| **+ Add Attack** does nothing | Look for a red box. Either a formula isn't valid or the name is used by a different attack. |
+| **Analyze** is grayed out | You need at least one attack, all three ACs, and a Min AC lower than the Max AC. |
+| The charts don't match my attacks | Click **Analyze** again after making changes. |
+| The page freezes while analyzing | Very large builds, with hundreds of dice, can take several seconds. |
+| A file won't import | It has to be a file saved from DPR Analyzer. If you edited it by hand, the message says which part has a problem. |
+
+The layout is designed for computer screens, so it may be hard to use on a phone.
+
+## Development
+
+DPR Analyzer is built with React, Vite, Ant Design and Plotly. You'll need [Node.js](https://nodejs.org/) 22.12 or later.
+
+```bash
+git clone https://github.com/SigmaWrath/dpr-analyzer.git
+cd dpr-analyzer
+npm install
+npm run dev
+```
+
+Then open http://localhost:5173/dpr-analyzer/.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Runs the app locally and updates it as you edit |
+| `npm test` | Tests the dice engine and save files |
+| `npm run lint` | Checks the code for common mistakes |
+| `npm run build` | Builds the production version into `dist/` |
+| `npm run preview` | Runs the production build locally |
+| `npm run deploy` | Builds the app and publishes it to GitHub Pages |
+
+| Location | What's there |
+|---|---|
+| `src/App.jsx` | The interface |
+| `src/dpr_core/` | The dice engine, which doesn't depend on the interface |
+| `src/saveFile.js` | Reading and writing save files |
+| `tests/` | Tests, including results recorded from the original Python version |
