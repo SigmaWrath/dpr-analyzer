@@ -1,4 +1,4 @@
-import { DiceFormula } from './dpr_core/DiceFormula.js'
+import { formulaError } from './dpr_core/DiceFormula.js'
 
 const APP_ID = 'dpr-analyzer'
 const VERSION = 1
@@ -67,7 +67,7 @@ function parseAttack(attack, i) {
   const { name, damagef, hitf, times } = attack ?? {}
   check(typeof name === 'string' && name !== '' && name === name.trim(), `the name of attack ${i + 1}`)
   check(isFormula(damagef), `the damage formula of "${name}"`)
-  check(SAVE_TYPES.includes(hitf) || isFormula(hitf), `the attack roll of "${name}"`)
+  check(SAVE_TYPES.includes(hitf) || isFormula(hitf, { isAttackRoll: true }), `the attack roll of "${name}"`)
   check(/^\d+$/.test(times), `the number of attacks for "${name}"`)
   return { name, damagef, hitf, times: Number(times) }
 }
@@ -80,12 +80,6 @@ function parseInput(input) {
   return { name, damage, attackRoll, isSave, saveType, times }
 }
 
-function isFormula(formula) {
-  if (typeof formula !== 'string') return false
-  try {
-    new DiceFormula(formula)
-    return true
-  } catch {
-    return false
-  }
+function isFormula(formula, options) {
+  return typeof formula === 'string' && formulaError(formula, options) === ''
 }

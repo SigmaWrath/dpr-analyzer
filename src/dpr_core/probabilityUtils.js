@@ -6,6 +6,8 @@ export function addProbability(dist, value, probability) {
 
 // Distribution of the sum of two independent rolls
 export function addDists(dist1, dist2) {
+  if (dist1.size === 0 || dist2.size === 0) return new Map()
+
   const values1 = [...dist1.keys()]
   const values2 = [...dist2.keys()]
   const probs1 = Float64Array.from(dist1.values())
@@ -50,6 +52,27 @@ export function addDists(dist1, dist2) {
 // Shift every value by a constant
 export function addConstant(dist, constant) {
   return new Map([...dist].map(([value, prob]) => [value + constant, prob]))
+}
+
+// Distribution of the highest of several identical rolls
+export function bestOf(dist, rolls) {
+  const result = new Map()
+  let below = 0 // chance of one roll being lower than the current value
+  for (const [value, prob] of [...dist].sort((a, b) => a[0] - b[0])) {
+    // The highest is this value if no roll is above it, except when they're all below it.
+    // This equals (below + prob)^rolls - below^rolls, without losing precision by subtracting.
+    let sum = 0
+    for (let i = 0; i < rolls; i++) sum += (below + prob) ** i * below ** (rolls - 1 - i)
+    result.set(value, prob * sum)
+    below += prob
+  }
+  return result
+}
+
+// Distribution of the lowest of several identical rolls
+export function worstOf(dist, rolls) {
+  const negate = d => new Map([...d].map(([value, prob]) => [-value, prob]))
+  return negate(bestOf(negate(dist), rolls))
 }
 
 // Multiply every probability by a factor

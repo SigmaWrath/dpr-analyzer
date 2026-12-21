@@ -68,7 +68,14 @@ Formulas are made of dice and whole numbers, joined with `+`.
 | `Ad20` | Advantage: roll two d20s and keep the highest |
 | `Dd20` | Disadvantage: roll two d20s and keep the lowest |
 | `Ed20` | Elven Accuracy: roll three d20s and keep the highest |
+| `2Ad6` | Two d6s that each have advantage: roll each one twice and keep its highest |
+| `A2d6` | Roll 2d6 twice and keep the higher total |
+| `2d6f3` | Two d6s where any roll below 3 counts as a 3 (`f` is for "floor") |
+| `d20r1` | A d20 that's rerolled once if it lands on 1, keeping the new roll. `2d6r2` rerolls each 1 or 2. |
+| `d20c10%` | A d20 with a 10% crit chance, so it crits on a 19 or 20. `d20c15%` crits on 18 to 20, and so on. Only for attack rolls. |
 | `5` | A flat bonus |
+
+You can combine these. `A` also works as `D` or `E`, and `f`, `r` and `c` go after the die in any order. For example, `A2d6f3` rolls the whole set twice with a floor of 3, and `Ad20c10%` has advantage and a wider crit range.
 
 Some examples:
 
@@ -77,15 +84,21 @@ Some examples:
 | Greatsword with +4 Strength and a 2d8 smite | `2d6+4+2d8` |
 | Attack at +9 with Bless | `1d20+9+1d4` |
 | Attack at +7 with advantage | `Ad20+7` |
+| Greatsword with Great Weapon Fighting (2024) | `2d6f3+4` |
+| Greatsword with Great Weapon Fighting (2014) | `2d6r2+4` |
+| Greatsword with Savage Attacker | `A2d6+4` |
+| Champion Fighter's attack at +7 (Improved Critical) | `d20c10%+7` |
+| Halfling's attack at +7 | `d20r1+7` |
 | Attack that always hits | `99` as the attack roll formula |
 
 Some rules to keep in mind:
 
 - `A`, `D` and `E` must be capital letters, and the `d` must be lowercase.
-- They apply to a single die, so write `Ad6+Ad6` instead of `2Ad6`.
+- On a d20 with advantage or disadvantage, like `Ad20r1`, only one of the dice can be rerolled, as in the D&D rules.
+- A crit chance needs to be a multiple of 5%, because each side of a d20 is 5%. It only matters when **Evaluate Crit/Fail** is on.
 - Subtraction isn't supported. If you have a penalty, take it out of your bonus: for +9 with a -5 penalty, write `1d20+4`.
 
-A box turns red if its formula isn't valid. Hover over it to see why.
+A box turns red if its formula isn't valid, and a message tells you what's wrong.
 
 ## Managing your attacks
 
@@ -118,6 +131,8 @@ With **Evaluate Crit/Fail** on:
 
 - A natural 20 always hits and rolls **all** the damage dice twice. Flat bonuses aren't doubled.
 - A natural 1 always misses.
+- With a wider crit range, like `d20c10%`, the extra numbers only crit if they hit the AC. Only a natural 20 hits no matter what.
+- `A2d6` crits as `A4d6`, so the whole doubled set is rolled twice. `2Ad6` crits as `4Ad6`.
 - Advantage, disadvantage and Elven Accuracy change the odds of each. For example, advantage raises the chance of a crit from 5% to 9.75%.
 
 Saving throws never crit, and neither do attack rolls without a d20.
@@ -139,7 +154,7 @@ Drag the 3D chart to rotate it and scroll to zoom. Each chart also has a toolbar
 
 ## Saving and importing builds
 
-Builds aren't saved automatically, so **reloading or closing the page clears them**. To keep one, hover over the **⋯** button in the bottom right corner:
+Builds aren't saved automatically, so **reloading or closing the page clears them**. To keep one, click the **⋯** button in the bottom right corner:
 
 - **Save** downloads your build as a `.json` file, named after its title. It includes your attacks, settings and anything you've typed in the form.
 - **Import** restores a build from one of those files and analyzes it. This **replaces your current build**, so save that first if you want to keep it.

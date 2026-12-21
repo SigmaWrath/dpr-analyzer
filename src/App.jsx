@@ -8,6 +8,7 @@ import './App.css'
 const {Title, Text} = Typography
 import { DEFAULT_GRAPH_COLOR, partnerColor } from './colors.js';
 import { analyze } from './dpr_core/analyze.js';
+import { formulaError } from './dpr_core/DiceFormula.js';
 import { parseState, saveFileName, serializeState } from './saveFile.js';
 import Plotly from './plotly.js';
 
@@ -42,63 +43,29 @@ import { CSS } from "@dnd-kit/utilities";
     >
     </ConfigProvider>*/
 
-/* TODO: 
-*   1. PHASE 7: UI Polishing
-        Glow SaveSwitch on edit as well.
+/* TODO (polish):
+      1. Add the antd patch for React 19 (see the commented-out import above).
+      2. Guided tour and credits.
 
-        Make graph positioning robust to browser.
+   Ask for opinions:
+      1. Confirmation Modal for removing attack cards? (or for editing cards)
+      2. Perhaps: an ability to let you zoom into the graphs, or temporarily make them full screen.
 
-        Fonts for graphs. Also density of ticks for higher damage. Labels get too close to number when # of digits increases.
-    2. PHASE 8: Add remaining formula features to python dpr_core
-          Final new features before wrap-up:
-            2. Crit/fail —— in progress
-            3. Decide on what we're doing with the bottom bar 
-                (just removing Graph Color? are we replacing it? don't have to)
-    3. PHASE 9: Convert dpr_core into JS (https://www.gitloop.com/tool/python-to-javascript)
-          Before starting, touch up the python code to make sure it's well architected and streamlined.
-          Push to git, then clone into a new branch.
-          SETUP A TESTING ENVIRONMENT FOR THE LOVE OF GOD... actually just test in the tool?
-          Go file by file:
-            1. Die.py                 [avg, distribution]
-            2. probability_utils.py   [add_dists, halve_dist, superposition_dists]
-            3. DiceFormula.py         [avg_roll, frequencies]
-            4. Attack.py              [prob_to_hit, damage_dist, damage_avg]
-            5. Analyzer.py            [add, simulate, get_avg]
-    4. PHASE 10: Saving configurations
-        Cognito -> S3. Get IAM right
-    5. PHASE 11: Tours, help, documentation, credits
-    6. PHASE 12: Deployment
-*/
-
-/* Future iterations:
-      1. Advanced color customization, accessible through floating button (open up drawer? or modal)
-      2. Formulas like A2d6 (for savage attacks) -- which is different from 2Ad6 (which we should also facilitate)
-      3. Champion crits, like d20c10%
-      4. Reroll on x numbers, like d20r1
-      5. Great weapon fighting -type things, like 2d6f3 ("f" for "floor")
-      6. Brainstorm: a way to analyze 1/round things. Find total chance of hit per round??
+   v2:
+      1. Riders: a way to analyze 1/round things. Find total chance of hit per round??
           Maybe instead of num rounds, fractional attacks, using smth similar to halve_dist().
           Then we could do a special rider type that is referentially added to other attacks?
-            Yes, v2.5 should definitely have riders.
-            Could input in AttackInput, and replace SaveSwitch with a select menu that includes Rider.
-          Expanded view of attack cards, w/ no scrolling??
-
-      More advanced formulas can be enabled with an "order of operations" for the effects
+          Could input in AttackInput, and replace SaveSwitch with a select menu that includes Rider.
+      2. Expanded view of attack cards, w/ no scrolling??
+      3. Cloud saves: Cognito -> S3. Get IAM right. (Might not be needed, now that builds save to files.)
 */
-
-// Perfectionism:
-// 1. Make tooltip for invalid dice formula show up immediately without having to hover away and back. 
-//      Hint: I already tried getting rid of the ternary and using a state for that, so that's not it.
-
-// Ask for Opinions:
-//    1. Confirmation Modal for removing attack cards? (or for editing cards)
-//    3. Perhaps: an ability to let you zoom into the graphs, or temporarily make them full screen.
 
 const HELP_URL = 'https://github.com/SigmaWrath/dpr-analyzer#readme'
 
 function SaveSwitch({
   switchState, 
   onSwitchStateChange, 
+  registerInputRef
 }) {
 
   const toggle = () => {
@@ -120,7 +87,8 @@ function SaveSwitch({
         checked={switchState}
         onChange={ toggle } 
         checkedChildren="Saving Throw" 
-        unCheckedChildren="Attack Roll" />
+        unCheckedChildren="Attack Roll"
+        ref={(el) => registerInputRef("saveSwitch", el)} />
     </ConfigProvider>
   )
 }
@@ -252,6 +220,38 @@ function ClearButton({
 
 }
 
+const ZERO_WIDTH = /[\u00A0\u200B-\u200D\uFEFF]/g
+const TYPING_PAUSE = 400 // milliseconds
+
+// Explains what's wrong with an input while it's focused or hovered over.
+// Waits for a pause in typing, because formulas are often invalid until they're finished.
+function ErrorTooltip({ error, value, children }) {
+  const [isFocused, setIsFocused] = useState(false)
+  const [isHovered, setIsHovered] = useState(false)
+  const [checkedValue, setCheckedValue] = useState(value)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setCheckedValue(value), TYPING_PAUSE)
+    return () => clearTimeout(timer)
+  }, [value])
+
+  return (
+    <Tooltip
+      title={<div style={{ textAlign: "center" }}>{error}</div>}
+      open={error != '' && value == checkedValue && (isFocused || isHovered)}
+    >
+      <div
+        onFocus={() => setIsFocused(true)}
+        onBlur={() => setIsFocused(false)}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+      >
+        {children}
+      </div>
+    </Tooltip>
+  )
+}
+
 function AttackInput(
   { 
     attackName,
@@ -287,7 +287,7 @@ function AttackInput(
       if ( attack.name==attackName.trim() && !( attack.damagef==damageValue.replace(/[\s\u00A0\u200B-\u200D\uFEFF]/g, '')
             && ((attack.hitf==attackValue.replace(/[\s\u00A0\u200B-\u200D\uFEFF]/g, '') && !switchState) || 
                 ((attack.hitf==saveOption) && switchState)) ) ) {
-        setNameError('error')
+        setNameError('Attack name already in use')
         isError = true
       }
     })
@@ -295,118 +295,51 @@ function AttackInput(
       setNameError('')
     }
 
-    // damageError
-    if (!checkFormulaPattern(damageValue.replace(/[\u00A0\u200B-\u200D\uFEFF]/g, '').trim())) {
-      setDamageError('error')
-    } else {
-      setDamageError('')
-    }
-
-    // toHitError
-    if (!checkFormulaPattern(attackValue.replace(/[\u00A0\u200B-\u200D\uFEFF]/g, '').trim())) {
-      setToHitError('error')
-    } else {
-      setToHitError('')
-    }
+    // Empty boxes aren't errors
+    const damage = damageValue.replace(ZERO_WIDTH, '').trim()
+    const toHit = attackValue.replace(ZERO_WIDTH, '').trim()
+    setDamageError(damage && formulaError(damage))
+    setToHitError(toHit && formulaError(toHit, { isAttackRoll: true }))
 
   }, [damageValue, attackValue, saveOption, attackName, switchState, dprAttacks])
-
-  // Function to check a whether a string is a valid DiceFormula
-  const checkFormulaPattern = (pattern) => {
-    var isFormula = true
-
-    const soleDie = /^d0*[1-9]\d*$/ // a die needs at least 1 side
-    const diceRoll = /^\d+d0*[1-9]\d*$/
-    const advDiceRoll = /^Ad0*[1-9]\d*$/
-    const dadvDiceRoll = /^Dd0*[1-9]\d*$/
-    const elvenDiceRoll = /^Ed0*[1-9]\d*$/
-    const modifier = /^\d+$/
-    const validTerms = [soleDie, diceRoll, 
-                        advDiceRoll, dadvDiceRoll, elvenDiceRoll, 
-                        modifier]
-
-    const pieces = pattern.split("+")
-
-    pieces.forEach( piece => {
-      var isPieceValid = false
-      validTerms.forEach( term => {
-        if (term.test(piece.trim())) {
-          isPieceValid = true
-        }
-      })
-      if (piece=="") {
-        isPieceValid = true
-      }
-      if (!isPieceValid) {
-        isFormula = false
-      }
-    })
-
-    if (pattern.includes("++") || pattern.at(0)=="+" || pattern.at(-1)=="+") {
-      return false;
-    }
-    
-    if (isFormula || pattern=="") {
-      return true
-    } 
-    return false
-  }
 
   return (
     <div className="attack-input">
       <ConfigProvider theme={{ algorithm: theme.darkAlgorithm }}>
         <Space direction="vertical" size="small">
-          <Tooltip 
-            placement='top'
-            title={ nameError 
-              ? <div style={{ textAlign: "center" }}>Attack name already in use</div> 
-              : null
-            }
-          >
+          <ErrorTooltip error={nameError} value={attackName}>
               <Input 
                 style={{ width : "28vw" }} 
                 placeholder="Attack name"
                 value={attackName}
-                status={nameError}
+                status={nameError && 'error'}
                 onChange={ (e)=> setAttackName(e.target.value) }
                 ref={(el) => registerInputRef("attackName", el)}
               />
-          </Tooltip>
-          <Tooltip 
-            placement='top'
-            title={ damageError 
-              ? <div style={{ textAlign: "center" }}>Invalid dice formula</div> 
-              : null
-            }
-          >
+          </ErrorTooltip>
+          <ErrorTooltip error={damageError} value={damageValue}>
             <Input 
               style={{ width : "28vw" }} 
               placeholder="Damage formula"
               value={damageValue}
-              status={damageError}
+              status={damageError && 'error'}
               onChange={ (e)=> setDamageValue(e.target.value/*.replace(/[^dDA+0-9 ]/g, "")*/)}
               ref={(el) => registerInputRef("damageValue", el)}
             />
-          </Tooltip>
+          </ErrorTooltip>
           <Space style={{ display: 'flex', justifyContent: 'space-between', width: '28vw' }}>
             { !switchState && (
-              <Tooltip 
-                placement='top'
-                title={ toHitError 
-                  ? <div style={{ textAlign: "center" }}>Invalid dice formula</div> 
-                  : null
-                }
-              >
+              <ErrorTooltip error={toHitError} value={attackValue}>
                 <Input 
                   style={{ width : "18vw" }} 
                   placeholder="Attack roll formula" 
                   value={attackValue} 
-                  status={toHitError}
+                  status={toHitError && 'error'}
                   onChange={(e) => setAttackValue(e.target.value/*.replace(/[^dDA+0-9 ]/g, "")*/)}
                   disabled={switchState}
                   ref={(el) => registerInputRef("attackValue", el)}
                   />
-              </Tooltip>
+              </ErrorTooltip>
             )}
 
             { switchState && (
@@ -426,8 +359,7 @@ function AttackInput(
             <SaveSwitch 
               switchState={switchState} 
               onSwitchStateChange={setSwitchState}
-              attackValue={attackValue}
-              onAttackValueChange={setAttackValue} />
+              registerInputRef={registerInputRef} />
           </Space>
           <Space style={{ display: 'flex', justifyContent: 'space-between', width: '28vw' }}>
             <Input 
@@ -562,6 +494,7 @@ const AttackCard = forwardRef(function AttackCard(
       highlightInput("damageValue")
       highlightInput("attackValue")
       highlightInput("saveSelect")
+      highlightInput("saveSwitch")
       highlightInput("numAttacks")
     }, 0);
   }
@@ -1003,6 +936,9 @@ function AveragesDisplay({
   )
 }
 
+const CHART_FONT = { color: "white", family: "system-ui, Avenir, Helvetica, Arial, sans-serif" } // same fonts as index.css
+const MAX_AC_TICKS = 20
+
 // Runs on the next frame, so that dragging in the color picker redraws at most once per frame
 function restyleOnNextFrame(plotRef, style) {
   const frame = requestAnimationFrame(() => Plotly.restyle(plotRef.current, style))
@@ -1030,9 +966,13 @@ function AveragesGraph({ graphColor, resultAvgs }) {
       title: {text : "Average Damage per AC", yanchor: "center", y: 0.96, pad: { t: 5 }}, 
       plot_bgcolor : "#141414",
       paper_bgcolor : "#141414",
-      font: { color : "white" },
-      xaxis: { title : {text : "AC", standoff : 8}, tickmode: "linear" }, 
-      yaxis: { title : {text : "Average Damage"} }, 
+      font: CHART_FONT,
+      xaxis: {
+        title : {text : "AC", standoff : 8},
+        // Label every AC, unless there are too many to fit
+        ...(acValues.length <= MAX_AC_TICKS ? { tickmode: "linear" } : { tickangle: 0 })
+      },
+      yaxis: { title : {text : "Average Damage", standoff : 10}, automargin: true },
       autosize : true,
       margin: { l: 45, r: 25, t: 50, b: 130 }
     };
@@ -1072,10 +1012,11 @@ function CrossSectionGraph({ lastTestAC, graphColor, crossSection }) {
       title: {text : "Damage Distribution for AC " + lastTestAC, yanchor: "center", y: 0.96, pad: { t: 5 }},
       plot_bgcolor : "#141414",
       paper_bgcolor : "#141414",
-      font: { color : "white" },
-      xaxis: { title : {text : "Damage", standoff : 8}, /*tickmode: "linear"*/ }, 
+      font: CHART_FONT,
+      xaxis: { title : {text : "Damage", standoff : 8}, tickangle: 0 },
       yaxis: {
-        title : {text : "Probability"},
+        title : {text : "Probability", standoff : 10},
+        automargin: true,
         tickformat: PERCENT_TICKS,
         ...(probabilities.length == 0 && { range: [0, 1] })
       },
@@ -1158,7 +1099,7 @@ function ThreeDGraph({ graphColor, lowColor, lastMinAC, threeD }) {
       },
       plot_bgcolor : "#141414", 
       paper_bgcolor : "#141414",
-      font: { color : "white" },
+      font: CHART_FONT,
       scene: {
         camera: 
           {
@@ -1167,6 +1108,7 @@ function ThreeDGraph({ graphColor, lowColor, lastMinAC, threeD }) {
           },
         xaxis: { 
           title: {text : "Damage"},
+          nticks: 6,
           tickfont: { color: "white" },
           gridcolor: "white",
           zerolinecolor: "white",
@@ -1263,7 +1205,7 @@ function App() {
     if (!node) return;
     const el = target=="saveSelect" 
               ? document.querySelector(".save-select")?.querySelector(".ant-select-selector")
-              : node.input
+              : node.input ?? node // the switch is already an element
     el?.classList.remove("glow-input"); // reset animation
     void el?.offsetWidth;               // force reflow
     el?.classList.add("glow-input");    // reapply
@@ -1482,18 +1424,18 @@ function App() {
           </div> 
         </div>
         <FloatButton.Group
-          trigger="hover"
-          style={{ insetInlineEnd: 24, color: '#ffffff'}} // TODO: color customization for child icons (purple question mark, etc.)
+          trigger="click"
+          style={{ insetInlineEnd: 24, color: '#ffffff'}}
           icon={<EllipsisOutlined />}
         >
           <Tooltip title={"Import"} placement='left'>
-            <FloatButton type='default' icon={<ImportOutlined />} onClick={() => importRef.current.click()} />
+            <FloatButton type='default' icon={<ImportOutlined style={{color: '#52c41a'}} />} onClick={() => importRef.current.click()} />
           </Tooltip>
           <Tooltip title={"Save"} placement='left'>
             <FloatButton type='primary' icon={<SaveOutlined />} onClick={saveToFile} />
           </Tooltip>
           <Tooltip title={"Help"} placement='left'>
-            <FloatButton type='default' icon={<QuestionCircleOutlined />} href={HELP_URL} target='_blank' />
+            <FloatButton type='default' icon={<QuestionCircleOutlined style={{color: '#9254de'}} />} href={HELP_URL} target='_blank' />
           </Tooltip>
         </FloatButton.Group>
         <input

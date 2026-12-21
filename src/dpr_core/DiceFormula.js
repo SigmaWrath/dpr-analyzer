@@ -1,76 +1,118 @@
 import { Die } from './Die.js'
 import { addConstant, addDists } from './probabilityUtils.js'
 
-const DICE_TERM = /^(\d*|[ADE])d(\d+)$/
+// [count][mode][set size]d[sides][options], like "2d6", "Ad20c10%", "2Ad6", "A2d6f3" or "d20r1"
+const DICE_TERM = /^(\d*)(?:([ADE])(\d*))?d(\d+)((?:[fr]\d+|c\d+%)*)$/
 const CONSTANT_TERM = /^\d+$/
 
-// A sum of dice and constants, like "Ad20+2d4+5"
+// A sum of dice and constants, like "Ad20+2d4+5".
+// Throws an error with a user-friendly message if the formula isn't valid.
 export class DiceFormula {
-  constructor(formula, { isCritHit = false } = {}) {
+  constructor(formula, { isCritHit = false, isAttackRoll = false } = {}) {
     this.formula = formula
     this.isCritHit = isCritHit // crit hits roll all the dice twice
     this.constant = 0
 
-    const groups = new Map() // {"A20": {die, count}}, so that like dice are grouped together
+    const groups = new Map() // {term without its count: {die, count, isSet, critFaces}}, so that like dice are grouped together
     for (const rawTerm of formula.split('+')) {
       const term = rawTerm.trim()
-      const diceMatch = term.match(DICE_TERM)
-
-      if (diceMatch) {
-        const [, prefix, sides] = diceMatch
-        const mode = /[ADE]/.test(prefix) ? prefix : ''
-        const count = mode || prefix === '' ? 1 : Number(prefix)
-        const key = mode + Number(sides)
-        if (!groups.has(key)) {
-          groups.set(key, { die: new Die(Number(sides), mode), count: 0 })
-        }
-        groups.get(key).count += count
-      } else if (CONSTANT_TERM.test(term)) {
+      if (CONSTANT_TERM.test(term)) {
         this.constant += Number(term)
-      } else {
-        throw new Error(`Invalid term "${term}" in dice formula "${formula}"`)
+        continue
       }
+      const { key, count, ...group } = parseDice(term, { isCritHit, isAttackRoll })
+      if (!groups.has(key)) groups.set(key, { ...group, count: 0 })
+      groups.get(key).count += count
     }
     this.groups = [...groups.values()].filter(group => group.count > 0)
   }
 
-  // The die that can roll a natural 1 or 20, if the formula has one
+  // The group with the d20 that can roll a natural 1 or 20, if the formula has one.
+  // If there are several d20s, it's the one with a custom crit range.
   d20() {
-    return this.groups.find(({ die }) => die.sides === 20)?.die ?? null
+    const d20s = this.groups.filter(({ die }) => die.sides === 20 && die.setSize === 1)
+    return d20s.find(({ critFaces }) => critFaces > 1) ?? d20s[0] ?? null
   }
 
   // Average value of the formula
   avgRoll() {
-    let diceAvg = 0
-    for (const { die, count } of this.groups) {
-      diceAvg += die.avg() * count
+    let avg = this.constant
+    for (const group of this.groups) {
+      avg += group.die.avg() * this.timesRolled(group)
     }
-    return (this.isCritHit ? 2 * diceAvg : diceAvg) + this.constant
+    return avg
   }
 
   // Probability distribution of the formula.
-  // With excludeNaturals, outcomes where the d20 rolls a natural 1 or 20 are left out,
+  // keepNatural can leave out outcomes based on what the d20 lands on,
   // so the probabilities add up to less than 1.
-  frequencies({ excludeNaturals = false } = {}) {
-    const naturalDie = excludeNaturals ? this.d20() : null
-    let naturalsExcluded = false
+  frequencies({ keepNatural = null } = {}) {
+    const naturalGroup = keepNatural ? this.d20() : null
     let result = new Map([[0, 1]])
-
-    for (const { die, count } of this.groups) {
-      for (let i = 0; i < count; i++) {
-        const dist = die.distribution()
-        if (die === naturalDie && !naturalsExcluded) {
-          dist.delete(1)
-          dist.delete(20)
-          naturalsExcluded = true
-        }
-        result = addDists(result, dist)
+    for (const group of this.groups) {
+      const dist = group.die.distribution()
+      for (let i = 0; i < this.timesRolled(group); i++) {
+        const isNatural = group === naturalGroup && i === 0
+        result = addDists(result, isNatural ? group.die.distribution(keepNatural) : dist)
       }
     }
-
-    if (this.isCritHit) {
-      result = addDists(result, result)
-    }
     return addConstant(result, this.constant)
+  }
+
+  // On a crit, sets already have twice as many dice in them
+  timesRolled({ count, isSet }) {
+    return this.isCritHit && !isSet ? 2 * count : count
+  }
+}
+
+function parseDice(term, { isCritHit, isAttackRoll }) {
+  const match = term.match(DICE_TERM)
+  if (!match || Number(match[4]) < 1) throw new Error('Invalid dice formula')
+
+  const [, countText, mode = '', setText = '', sidesText, options] = match
+  const sides = Number(sidesText)
+  const isSet = setText !== ''
+  const setSize = isSet ? Number(setText) : 1
+  const count = setSize === 0 ? 0 : Number(countText || 1)
+
+  const floors = [...options.matchAll(/f(\d+)/g)].map(option => Number(option[1]))
+  const rerolls = [...options.matchAll(/r(\d+)/g)].map(option => Number(option[1]))
+  const crits = [...options.matchAll(/c(\d+)%/g)].map(option => Number(option[1]))
+  if ([floors, rerolls, crits].some(values => values.length > 1)) throw new Error('Use f, r and c only once per die')
+
+  const [floor = 1] = floors
+  if (floor < 1 || floor > sides) throw new Error(`The minimum roll of a d${sides} must be from 1 to ${sides}`)
+
+  const [reroll = 0] = rerolls
+  if (rerolls.length > 0 && (reroll < 1 || reroll >= sides)) {
+    throw new Error(sides > 2 ? `Rerolls of a d${sides} must be from 1 to ${sides - 1}` : `A d${sides} can't use this reroll`)
+  }
+
+  const [critPercent = 5] = crits
+  if (crits.length > 0) {
+    if (!isAttackRoll) throw new Error('Crit chances only work in attack rolls')
+    if (sides !== 20 || count !== 1 || setSize !== 1) throw new Error('Crit chances only work on a single d20')
+    if (critPercent % 5 !== 0 || critPercent < 5 || critPercent > 95) {
+      throw new Error('Crit chances must be a multiple of 5%, up to 95%')
+    }
+  }
+  const critFaces = critPercent / 5 // each side of a d20 is 5%
+
+  return {
+    key: [mode, isSet && setSize, sides, floor, reroll, critFaces].join(),
+    die: new Die(sides, mode, { floor, reroll, setSize: isCritHit && isSet ? 2 * setSize : setSize }),
+    count,
+    isSet,
+    critFaces,
+  }
+}
+
+// What's wrong with a formula, or '' if it's valid
+export function formulaError(formula, options) {
+  try {
+    new DiceFormula(formula, options)
+    return ''
+  } catch (err) {
+    return err.message
   }
 }

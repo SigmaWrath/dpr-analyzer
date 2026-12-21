@@ -1,39 +1,107 @@
-// A single die. mode is '' (normal), 'A' (advantage), 'D' (disadvantage) or 'E' (elven accuracy)
+import { addDists, bestOf, worstOf } from './probabilityUtils.js'
+
+// A roll of one die, or of a set of dice that are added together.
+//   mode:    '' (normal), 'A' (advantage), 'D' (disadvantage) or 'E' (elven accuracy).
+//            For a set, the whole set is rolled again, and the best or worst total is kept.
+//   floor:   lower rolls count as this number. 2d6 with a floor of 3 is Great Weapon Fighting.
+//   reroll:  rolls of this number or lower are rolled again once, and the new roll is kept
+//   setSize: the number of dice in the set
 export class Die {
-  constructor(sides, mode = '') {
+  constructor(sides, mode = '', { floor = 1, reroll = 0, setSize = 1 } = {}) {
     if (!Number.isInteger(sides) || sides < 1) {
       throw new Error(`A die needs at least 1 side, got "${sides}"`)
     }
+    if (!['', 'A', 'D', 'E'].includes(mode)) {
+      throw new Error(`Unexpected die mode "${mode}"`)
+    }
     this.sides = sides
     this.mode = mode
+    this.floor = floor
+    this.reroll = reroll
+    this.setSize = setSize
   }
 
-  // Average roll of the die
+  // Average roll
   avg() {
+    if (this.floor > 1 || this.reroll > 0 || this.setSize > 1) {
+      let avg = 0
+      for (const [roll, prob] of this.distribution()) avg += roll * prob
+      return avg
+    }
     const n = this.sides
     const disadvantageAvg = (2 * n + 1) * (n + 1) / (6 * n)
     switch (this.mode) {
-      case '': return n / 2 + 0.5
       case 'D': return disadvantageAvg
       case 'A': return (n + 1) - disadvantageAvg
       case 'E': return (n + 1) - (n + 1) ** 2 / (4 * n)
-      default: throw new Error(`Unexpected die mode "${this.mode}"`)
+      default: return n / 2 + 0.5
     }
   }
 
-  // Probability distribution of a roll, as a Map of {roll: probability}
-  distribution() {
+  // Probability distribution of a roll, as a Map of {roll: probability}.
+  // For a single die, keepFace can leave out some of the faces that it can land on,
+  // so the probabilities add up to less than 1.
+  distribution(keepFace = () => true) {
+    if (this.setSize === 1) {
+      return this.applyFloor(new Map([...this.faces()].filter(([face]) => keepFace(face))))
+    }
+
+    const oneDie = new Die(this.sides, '', { floor: this.floor, reroll: this.reroll }).distribution()
+    let total = oneDie
+    for (let i = 1; i < this.setSize; i++) total = addDists(total, oneDie)
+    return this.applyMode(total)
+  }
+
+  // Chances of a single die landing on each face, after any rerolls
+  faces() {
     const n = this.sides
-    const dist = new Map()
-    for (let i = 0; i < n; i++) {
-      switch (this.mode) {
-        case '': dist.set(i + 1, 1 / n); break
-        case 'A': dist.set(i + 1, (2 * i + 1) / n ** 2); break
-        case 'D': dist.set(i + 1, (2 * n - 2 * i - 1) / n ** 2); break
-        case 'E': dist.set(i + 1, (1 + 3 * i + 3 * i ** 2) / n ** 3); break
-        default: throw new Error(`Unexpected die mode "${this.mode}"`)
+    if (n === 20 && this.mode && this.reroll > 0) return this.rerollOneD20()
+
+    const faces = new Map()
+    for (let face = 1; face <= n; face++) {
+      const chanceToKeep = face > this.reroll ? 1 / n : 0
+      faces.set(face, chanceToKeep + (this.reroll / n) * (1 / n))
+    }
+    return this.applyMode(faces)
+  }
+
+  // With advantage or disadvantage on a d20, the rules only let you reroll one of the dice.
+  // It's the lowest one, because that always helps the most.
+  rerollOneD20() {
+    const faces = new Map(Array.from({ length: 20 }, (_, i) => [i + 1, 0]))
+    const pick = this.mode === 'D' ? Math.min : Math.max
+    const dice = this.mode === 'E' ? 3 : 2
+    const chance = 1 / 20 ** dice
+    for (let i = 0; i < 20 ** dice; i++) {
+      const rolls = Array.from({ length: dice }, (_, j) => Math.floor(i / 20 ** j) % 20 + 1).sort((a, b) => a - b)
+      if (rolls[0] > this.reroll) {
+        faces.set(pick(...rolls), faces.get(pick(...rolls)) + chance)
+        continue
+      }
+      const [, ...others] = rolls
+      for (let face = 1; face <= 20; face++) {
+        const result = pick(...others, face)
+        faces.set(result, faces.get(result) + chance / 20)
       }
     }
-    return dist
+    return faces
+  }
+
+  applyMode(dist) {
+    switch (this.mode) {
+      case 'A': return bestOf(dist, 2)
+      case 'D': return worstOf(dist, 2)
+      case 'E': return bestOf(dist, 3)
+      default: return dist
+    }
+  }
+
+  applyFloor(dist) {
+    const result = new Map()
+    for (const [roll, prob] of dist) {
+      const value = Math.max(roll, this.floor)
+      result.set(value, (result.get(value) ?? 0) + prob)
+    }
+    return result
   }
 }

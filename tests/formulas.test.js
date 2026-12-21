@@ -1,0 +1,184 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { DiceFormula, formulaError } from '../src/dpr_core/DiceFormula.js'
+import { Attack } from '../src/dpr_core/Attack.js'
+
+const sum = rolls => rolls.reduce((a, b) => a + b, 0)
+
+// Distribution found by going through every combination of dice, to compare against.
+// total turns the faces that were rolled into a result.
+function enumerate(diceSides, total) {
+  let rolls = [[]]
+  for (const sides of diceSides) {
+    rolls = rolls.flatMap(roll => Array.from({ length: sides }, (_, i) => [...roll, i + 1]))
+  }
+  const dist = new Map()
+  for (const roll of rolls) dist.set(total(roll), (dist.get(total(roll)) ?? 0) + 1 / rolls.length)
+  return dist
+}
+
+function assertDist(actual, expected, message) {
+  assert.deepEqual([...actual.keys()].sort((a, b) => a - b), [...expected.keys()].sort((a, b) => a - b), message)
+  for (const [value, prob] of expected) {
+    assert.ok(Math.abs(actual.get(value) - prob) < 1e-12, `${message}, total ${value}: ${actual.get(value)} vs ${prob}`)
+  }
+}
+
+const atLeast = min => roll => Math.max(roll, min)
+const cases = [
+  // formula, dice, total, and the same for a critical hit
+  ['2Ad6', [6, 6, 6, 6], r => Math.max(r[0], r[1]) + Math.max(r[2], r[3])],
+  ['A2d6', [6, 6, 6, 6], r => Math.max(r[0] + r[1], r[2] + r[3])],
+  ['D2d6', [6, 6, 6, 6], r => Math.min(r[0] + r[1], r[2] + r[3])],
+  ['E2d4', [4, 4, 4, 4, 4, 4], r => Math.max(r[0] + r[1], r[2] + r[3], r[4] + r[5])],
+  ['2A2d4', Array(8).fill(4), r => Math.max(r[0] + r[1], r[2] + r[3]) + Math.max(r[4] + r[5], r[6] + r[7])],
+  ['2d6f3', [6, 6], r => sum(r.map(atLeast(3)))],
+  ['Ad8f3', [8, 8], r => atLeast(3)(Math.max(...r))],
+  ['Dd8f3', [8, 8], r => atLeast(3)(Math.min(...r))],
+  ['A2d6f3+d4+5', [6, 6, 6, 6, 4], r => {
+    const [a, b, c, d] = r.map(atLeast(3))
+    return Math.max(a + b, c + d) + r[4] + 5
+  }],
+]
+
+test('new formulas match every combination of dice', () => {
+  for (const [formula, dice, total] of cases) {
+    const expected = enumerate(dice, total)
+    const actual = new DiceFormula(formula)
+    assertDist(actual.frequencies(), expected, formula)
+    const avg = sum([...expected].map(([value, prob]) => value * prob))
+    assert.ok(Math.abs(actual.avgRoll() - avg) < 1e-12, `${formula} average`)
+  }
+})
+
+test('critical hits roll twice as many dice', () => {
+  for (const [formula, sameAs] of [
+    ['2d6f3+4', '4d6f3+4'],
+    ['2Ad6', '4Ad6'],
+    ['Ad6', '2Ad6'],
+    ['A2d6', 'A4d6'], // the whole set is still rolled twice
+    ['2A2d6', '2A4d6'],
+  ]) {
+    const crit = new DiceFormula(formula, { isCritHit: true })
+    const expected = new DiceFormula(sameAs)
+    assertDist(crit.frequencies(), expected.frequencies(), formula)
+    assert.ok(Math.abs(crit.avgRoll() - expected.avgRoll()) < 1e-12, formula)
+  }
+})
+
+// Chances to hit and crit, by going through every roll of the d20
+function enumerateAttack(dice, pick, { bonus, ac, critFrom, floor = 1 }) {
+  let hit = 0
+  let crit = 0
+  for (const [natural, prob] of enumerate(dice, pick)) {
+    const hits = natural === 20 || (natural !== 1 && Math.max(natural, floor) + bonus >= ac)
+    if (hits && natural >= critFrom) crit += prob
+    else if (hits) hit += prob
+  }
+  return { hit, crit }
+}
+
+test('crit ranges', () => {
+  const best = r => Math.max(...r)
+  for (const [toHitf, dice, pick, options] of [
+    ['d20+5', [20], best, { critFrom: 20 }],
+    ['d20c5%+5', [20], best, { critFrom: 20 }],
+    ['d20c10%+5', [20], best, { critFrom: 19 }],
+    ['1d20c15%+5', [20], best, { critFrom: 18 }],
+    ['Ad20c10%+5', [20, 20], best, { critFrom: 19 }],
+    ['Dd20c10%+5', [20, 20], r => Math.min(...r), { critFrom: 19 }],
+    ['Ed20c15%+5', [20, 20, 20], best, { critFrom: 18 }],
+    ['d20c95%+5', [20], best, { critFrom: 2 }],
+    ['d20f10+5', [20], best, { critFrom: 20, floor: 10 }],
+    ['Ad20f10c10%+5', [20, 20], best, { critFrom: 19, floor: 10 }],
+  ]) {
+    const attack = new Attack({ name: '', damagef: '2d6+3', toHitf, isCrit: true })
+    for (const ac of [5, 15, 23, 24, 25, 30]) {
+      const { hit, crit } = enumerateAttack(dice, pick, { bonus: 5, ac, ...options })
+      const label = `${toHitf} against AC ${ac}`
+      assert.ok(Math.abs(attack.probToHit(ac) - hit) < 1e-12, `${label}: hit`)
+      assert.ok(Math.abs(attack.probToCrit(ac) - crit) < 1e-12, `${label}: crit`)
+
+      const dist = attack.damageDist(ac)
+      assert.ok(Math.abs(sum([...dist.values()]) - 1) < 1e-12, `${label}: total`)
+      const avg = sum([...dist].map(([value, prob]) => value * prob))
+      assert.ok(Math.abs(attack.damageAvg(ac) - avg) < 1e-12, `${label}: average`)
+    }
+  }
+})
+
+test('crit ranges do nothing when crits are off', () => {
+  const damage = toHitf => new Attack({ name: '', damagef: '2d6', toHitf }).damageDist(15)
+  assertDist(damage('d20c10%+5'), damage('d20+5'), 'crits off')
+})
+
+test('rerolls match every combination of dice', () => {
+  // Each die is paired with the die that replaces it if it's rerolled
+  const reroll = (max, roll, next) => roll <= max ? next : roll
+  for (const [formula, dice, total] of [
+    ['d20r1', [20, 20], r => reroll(1, r[0], r[1])],
+    ['2d6r2', [6, 6, 6, 6], r => reroll(2, r[0], r[1]) + reroll(2, r[2], r[3])], // 2014 Great Weapon Fighting
+    ['d8r2f4', [8, 8], r => Math.max(4, reroll(2, r[0], r[1]))],
+    ['Ad6r2', [6, 6, 6, 6], r => Math.max(reroll(2, r[0], r[1]), reroll(2, r[2], r[3]))],
+    ['A2d4r1', Array(8).fill(4), r => {
+      const [a, b, c, d] = [0, 2, 4, 6].map(i => reroll(1, r[i], r[i + 1]))
+      return Math.max(a + b, c + d)
+    }],
+  ]) {
+    const expected = enumerate(dice, total)
+    const actual = new DiceFormula(formula)
+    assertDist(actual.frequencies(), expected, formula)
+    const avg = sum([...expected].map(([value, prob]) => value * prob))
+    assert.ok(Math.abs(actual.avgRoll() - avg) < 1e-12, `${formula} average`)
+  }
+})
+
+test('only one d20 is rerolled with advantage or disadvantage', () => {
+  for (const [mode, count, pick] of [['A', 2, Math.max], ['D', 2, Math.min], ['E', 3, Math.max]]) {
+    for (const max of [1, 3]) {
+      // The last d20 is the replacement. Trying every choice of which die to reroll also
+      // checks that rerolling the lowest one is the best choice.
+      const expected = enumerate(Array(count + 1).fill(20), r => {
+        const dice = r.slice(0, count)
+        const choices = dice.flatMap((roll, i) => roll <= max ? [pick(...dice.with(i, r[count]))] : [])
+        return choices.length === 0 ? pick(...dice) : choices[dice.filter(roll => roll <= max).indexOf(Math.min(...dice))]
+      })
+      assertDist(new DiceFormula(`${mode}d20r${max}`).frequencies(), expected, `${mode}d20r${max}`)
+    }
+  }
+})
+
+test('a natural 1 that is rerolled can still hit or crit', () => {
+  const attack = new Attack({ name: '', damagef: '1', toHitf: 'd20r1+5', isCrit: true })
+  assert.ok(Math.abs(attack.probToCrit(15) - (1 / 20 + 1 / 400)) < 1e-12)
+  assert.ok(Math.abs(attack.probToHit(5) - 18 * (1 / 20 + 1 / 400)) < 1e-12) // everything but 1 and 20
+})
+
+test('options can go in either order', () => {
+  const frequencies = formula => new DiceFormula(formula, { isAttackRoll: true }).frequencies()
+  assertDist(frequencies('Ad20c10%f3'), frequencies('Ad20f3c10%'), 'order')
+  assertDist(frequencies('d20c10%r1f3'), frequencies('d20f3r1c10%'), 'order')
+})
+
+test('explains what is wrong with a formula', () => {
+  for (const formula of ['2d6f3', 'A2d6', '2Ad6', '3A2d6f2', '2 + A1d6', '0d6', '2d6r2', 'A2d6r1f3', 'd20r1']) {
+    assert.equal(formulaError(formula), '', formula)
+  }
+  for (const formula of ['2d', 'Xd6', 'A', '2d6f', '2d6r', 'd20c10', '2d6+', 'd0']) {
+    assert.equal(formulaError(formula, { isAttackRoll: true }), 'Invalid dice formula', formula)
+  }
+  assert.equal(formulaError('Ad20c10%', { isAttackRoll: true }), '')
+  assert.match(formulaError('d20c10%'), /only work in attack rolls/)
+  assert.match(formulaError('2d20c10%', { isAttackRoll: true }), /single d20/)
+  assert.match(formulaError('d12c10%', { isAttackRoll: true }), /single d20/)
+  for (const percent of ['0', '7', '100']) {
+    assert.match(formulaError(`d20c${percent}%`, { isAttackRoll: true }), /multiple of 5%/)
+  }
+  assert.match(formulaError('2d6f7'), /from 1 to 6/)
+  assert.match(formulaError('2d6f0'), /from 1 to 6/)
+  assert.match(formulaError('2d6f2f3'), /only once/)
+  assert.match(formulaError('2d6r6'), /from 1 to 5/)
+  assert.match(formulaError('2d6r0'), /from 1 to 5/)
+  assert.match(formulaError('d2r2'), /can't use/)
+  assert.equal(formulaError('d2r1'), '')
+})
