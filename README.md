@@ -73,6 +73,7 @@ Formulas are made of dice and whole numbers, joined with `+`.
 | `2d6f3` | Two d6s where any roll below 3 counts as a 3 (`f` is for "floor") |
 | `d20r1` | A d20 that's rerolled once if it lands on 1, keeping the new roll. `2d6r2` rerolls each 1 or 2. |
 | `d20c10%` | A d20 with a 10% crit chance, so it crits on a 19 or 20. `d20c15%` crits on 18 to 20, and so on. Only for attack rolls. |
+| `C1d8` | A d8 that's only rolled on a critical hit, and isn't doubled. Only for damage. |
 | `5` | A flat bonus |
 
 You can combine these. `A` also works as `D` or `E`, and `f`, `r` and `c` go after the die in any order. For example, `A2d6f3` rolls the whole set twice with a floor of 3, and `Ad20c10%` has advantage and a wider crit range.
@@ -88,12 +89,13 @@ Some examples:
 | Greatsword with Great Weapon Fighting (2014) | `2d6r2+4` |
 | Greatsword with Savage Attacker | `A2d6+4` |
 | Champion Fighter's attack at +7 (Improved Critical) | `d20c10%+7` |
+| Weapon that deals an extra 1d8 on a crit | `2d6+4+C1d8` |
 | Halfling's attack at +7 | `d20r1+7` |
 | Attack that always hits | `99` as the attack roll formula |
 
 Some rules to keep in mind:
 
-- `A`, `D` and `E` must be capital letters, and the `d` must be lowercase.
+- `A`, `D`, `E` and `C` must be capital letters, and the `d` must be lowercase.
 - On a d20 with advantage or disadvantage, like `Ad20r1`, only one of the dice can be rerolled, as in the D&D rules.
 - A crit chance needs to be a multiple of 5%, because each side of a d20 is 5%. It only matters when **Evaluate Crit/Fail** is on.
 - Subtraction isn't supported. If you have a penalty, take it out of your bonus: for +9 with a -5 penalty, write `1d20+4`.
@@ -132,6 +134,7 @@ With **Evaluate Crit/Fail** on:
 - A natural 20 always hits and rolls **all** the damage dice twice. Flat bonuses aren't doubled.
 - A natural 1 always misses.
 - With a wider crit range, like `d20c10%`, the extra numbers only crit if they hit the AC. Only a natural 20 hits no matter what.
+- Crit-only dice like `C1d8` are added once, not doubled. With **Evaluate Crit/Fail** off, they're never rolled.
 - `A2d6` crits as `A4d6`, so the whole doubled set is rolled twice. `2Ad6` crits as `4Ad6`.
 - Advantage, disadvantage and Elven Accuracy change the odds of each. For example, advantage raises the chance of a crit from 5% to 9.75%.
 

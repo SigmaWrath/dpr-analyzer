@@ -2,8 +2,6 @@ import { useState, useEffect, useRef, forwardRef } from 'react'
 import { Input, Space, Switch, ConfigProvider, theme, Button, Card, Flex, FloatButton,
             Tooltip, Typography, ColorPicker, Checkbox, Col, Row, Segmented, Select, message} from "antd";
 import { CheckOutlined, DeleteOutlined, EditOutlined, EllipsisOutlined, ImportOutlined, MenuOutlined, MinusOutlined, PlusOutlined, QuestionCircleOutlined, SaveOutlined } from '@ant-design/icons';
-// import '@ant-design/v5-patch-for-react-19'; 
-      // this completely broke everything omg, but gotta do it eventually
 import './App.css'
 const {Title, Text} = Typography
 import { DEFAULT_GRAPH_COLOR, partnerColor } from './colors.js';
@@ -44,8 +42,7 @@ import { CSS } from "@dnd-kit/utilities";
     </ConfigProvider>*/
 
 /* TODO (polish):
-      1. Add the antd patch for React 19 (see the commented-out import above).
-      2. Guided tour and credits.
+      1. Guided tour and credits.
 
    Ask for opinions:
       1. Confirmation Modal for removing attack cards? (or for editing cards)
@@ -58,6 +55,7 @@ import { CSS } from "@dnd-kit/utilities";
           Could input in AttackInput, and replace SaveSwitch with a select menu that includes Rider.
       2. Expanded view of attack cards, w/ no scrolling??
       3. Cloud saves: Cognito -> S3. Get IAM right. (Might not be needed, now that builds save to files.)
+      4. Average Damage per AC as a line graph, with a clear point at each AC. Great for comparing builds.
 */
 
 const HELP_URL = 'https://github.com/SigmaWrath/dpr-analyzer#readme'
@@ -225,7 +223,7 @@ const TYPING_PAUSE = 400 // milliseconds
 
 // Explains what's wrong with an input while it's focused or hovered over.
 // Waits for a pause in typing, because formulas are often invalid until they're finished.
-function ErrorTooltip({ error, value, children }) {
+function ErrorTooltip({ error, value, style, children }) {
   const [isFocused, setIsFocused] = useState(false)
   const [isHovered, setIsHovered] = useState(false)
   const [checkedValue, setCheckedValue] = useState(value)
@@ -241,6 +239,7 @@ function ErrorTooltip({ error, value, children }) {
       open={error != '' && value == checkedValue && (isFocused || isHovered)}
     >
       <div
+        style={style}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
         onMouseEnter={() => setIsHovered(true)}
@@ -306,7 +305,7 @@ function AttackInput(
   return (
     <div className="attack-input">
       <ConfigProvider theme={{ algorithm: theme.darkAlgorithm }}>
-        <Space direction="vertical" size="small">
+        <Space orientation="vertical" size="small">
           <ErrorTooltip error={nameError} value={attackName}>
               <Input 
                 style={{ width : "28vw" }} 
@@ -725,6 +724,21 @@ function AttackDisplay({
 }
 
 // AC inputs only take numbers of up to 2 digits
+// A labeled box for a 2-digit AC
+function ACInput({ label, status, value, onChange, style }) {
+  return (
+    <Space.Compact style={{ display: 'flex', ...style }}>
+      <Space.Addon>{label}</Space.Addon>
+      <Input
+        count={AC_COUNT}
+        status={status}
+        value={value}
+        onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
+      />
+    </Space.Compact>
+  )
+}
+
 const AC_COUNT = {
   max: 2,
   exceedFormatter: (txt, { max }) => txt.replace(/\D/g, '').slice(0, max)
@@ -813,42 +827,13 @@ function AnalyzerConfiguration({
   return (
     <div class="attack-input">
       <Flex gap={8} style={{width: "28vw"}}>
-        <Tooltip 
-          placement='top'
-          title={ acError
-            ? <div style={{ textAlign: "center" }}>Min AC must be lower than Max AC</div> 
-            : null
-          }
-        >
-          <Input 
-            addonBefore="Min AC: " 
-            count={AC_COUNT}
-            status={acError}
-            value={minAC}
-            onChange={ (e)=> setMinAC(e.target.value.replace(/\D/g, '')) }
-          />
-        </Tooltip>
-        <Tooltip 
-          placement='top'
-          title={ acError
-            ? <div style={{ textAlign: "center" }}>Max AC must be greater than Min AC</div> 
-            : null
-          }
-        >
-          <Input 
-            addonBefore="Max AC: " 
-            count={AC_COUNT}
-            status={acError}
-            value={maxAC}
-            onChange={ (e)=> setMaxAC(e.target.value.replace(/\D/g, '')) }
-          />
-        </Tooltip>
-        <Input 
-            addonBefore="Test AC: " 
-            count={AC_COUNT}
-            value={testAC}  
-            onChange={ (e)=> setTestAC(e.target.value.replace(/\D/g, '')) }
-          />
+        <ErrorTooltip error={acError && "Min AC must be lower than Max AC"} value={minAC} style={{ flex: 1 }}>
+          <ACInput label="Min AC:" status={acError} value={minAC} onChange={setMinAC} />
+        </ErrorTooltip>
+        <ErrorTooltip error={acError && "Max AC must be greater than Min AC"} value={maxAC} style={{ flex: 1 }}>
+          <ACInput label="Max AC:" status={acError} value={maxAC} onChange={setMaxAC} />
+        </ErrorTooltip>
+        <ACInput label="Test AC:" value={testAC} onChange={setTestAC} style={{ flex: 1 }} />
       </Flex>
       <Space style={{ display: 'flex', justifyContent: 'space-between', width: '28vw' }}>
         <GraphColorPicker
@@ -1204,7 +1189,7 @@ function App() {
     const node = inputRefs.current[target]
     if (!node) return;
     const el = target=="saveSelect" 
-              ? document.querySelector(".save-select")?.querySelector(".ant-select-selector")
+              ? document.querySelector(".save-select") // in antd 6, the outer element is the visible box
               : node.input ?? node // the switch is already an element
     el?.classList.remove("glow-input"); // reset animation
     void el?.offsetWidth;               // force reflow

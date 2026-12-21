@@ -1,8 +1,9 @@
 import { Die } from './Die.js'
 import { addConstant, addDists } from './probabilityUtils.js'
 
-// [count][mode][set size]d[sides][options], like "2d6", "Ad20c10%", "2Ad6", "A2d6f3" or "d20r1"
-const DICE_TERM = /^(\d*)(?:([ADE])(\d*))?d(\d+)((?:[fr]\d+|c\d+%)*)$/
+// [C][count][mode][set size]d[sides][options], like "2d6", "Ad20c10%", "2Ad6", "A2d6f3", "d20r1" or "C1d8".
+// C is for dice that are only rolled on a critical hit.
+const DICE_TERM = /^(C?)(\d*)(?:([ADE])(\d*))?d(\d+)((?:[fr]\d+|c\d+%)*)$/
 const CONSTANT_TERM = /^\d+$/
 
 // A sum of dice and constants, like "Ad20+2d4+5".
@@ -59,18 +60,20 @@ export class DiceFormula {
     return addConstant(result, this.constant)
   }
 
-  // On a crit, sets already have twice as many dice in them
-  timesRolled({ count, isSet }) {
-    return this.isCritHit && !isSet ? 2 * count : count
+  // On a crit, sets already have twice as many dice in them, and crit-only dice aren't doubled
+  timesRolled({ count, isSet, isCritOnly }) {
+    return this.isCritHit && !isSet && !isCritOnly ? 2 * count : count
   }
 }
 
 function parseDice(term, { isCritHit, isAttackRoll }) {
   const match = term.match(DICE_TERM)
-  if (!match || Number(match[4]) < 1) throw new Error('Invalid dice formula')
+  if (!match || Number(match[5]) < 1) throw new Error('Invalid dice formula')
 
-  const [, countText, mode = '', setText = '', sidesText, options] = match
+  const [, critOnlyText, countText, mode = '', setText = '', sidesText, options] = match
   const sides = Number(sidesText)
+  const isCritOnly = critOnlyText === 'C'
+  if (isCritOnly && isAttackRoll) throw new Error('Crit-only dice only work in damage formulas')
   const isSet = setText !== ''
   const setSize = isSet ? Number(setText) : 1
   const count = setSize === 0 ? 0 : Number(countText || 1)
@@ -99,10 +102,11 @@ function parseDice(term, { isCritHit, isAttackRoll }) {
   const critFaces = critPercent / 5 // each side of a d20 is 5%
 
   return {
-    key: [mode, isSet && setSize, sides, floor, reroll, critFaces].join(),
-    die: new Die(sides, mode, { floor, reroll, setSize: isCritHit && isSet ? 2 * setSize : setSize }),
-    count,
+    key: [isCritOnly, mode, isSet && setSize, sides, floor, reroll, critFaces].join(),
+    die: new Die(sides, mode, { floor, reroll, setSize: isCritHit && isSet && !isCritOnly ? 2 * setSize : setSize }),
+    count: isCritOnly && !isCritHit ? 0 : count,
     isSet,
+    isCritOnly,
     critFaces,
   }
 }

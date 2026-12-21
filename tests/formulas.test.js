@@ -107,6 +107,32 @@ test('crit ranges', () => {
   }
 })
 
+test('crit-only dice', () => {
+  const both = (formula, normal, crit) => {
+    assertDist(new DiceFormula(formula).frequencies(), new DiceFormula(normal).frequencies(), `${formula} normally`)
+    const critFormula = new DiceFormula(formula, { isCritHit: true })
+    assertDist(critFormula.frequencies(), new DiceFormula(crit).frequencies(), `${formula} on a crit`)
+    assert.ok(Math.abs(critFormula.avgRoll() - new DiceFormula(crit).avgRoll()) < 1e-12, formula)
+  }
+  both('2d6+4+C1d8', '2d6+4', '4d6+4+1d8') // not doubled on a crit
+  both('C1d8+C1d8', '0', '2d8')
+  both('1d8+C1d8', '1d8', '3d8') // grouped apart from the normal d8
+  both('C2d6f3+1', '1', '2d6f3+1')
+  both('CA2d6', '0', 'A2d6') // a set isn't doubled either
+
+  // Only crits add the extra damage
+  const attack = isCrit => new Attack({ name: '', damagef: '2d6+C1d8', toHitf: 'd20+5', isCrit })
+  assertDist(attack(false).damageDist(15), new Attack({ name: '', damagef: '2d6', toHitf: 'd20+5' }).damageDist(15), 'crits off')
+  const withCrits = attack(true)
+  assert.ok(Math.abs(withCrits.damageAvg(15) - (0.5 * 7 + 0.05 * (14 + 4.5))) < 1e-12)
+
+  assert.equal(formulaError('C1d8+2d6'), '')
+  assert.match(formulaError('d20+C1d4', { isAttackRoll: true }), /only work in damage formulas/)
+  for (const formula of ['C', 'C5', 'c1d8', '1Cd8', '1dC8']) {
+    assert.equal(formulaError(formula), 'Invalid dice formula', formula)
+  }
+})
+
 test('crit ranges do nothing when crits are off', () => {
   const damage = toHitf => new Attack({ name: '', damagef: '2d6', toHitf }).damageDist(15)
   assertDist(damage('d20c10%+5'), damage('d20+5'), 'crits off')
