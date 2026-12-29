@@ -71,8 +71,12 @@ export function bestOf(dist, rolls) {
 
 // Distribution of the lowest of several identical rolls
 export function worstOf(dist, rolls) {
-  const negate = d => new Map([...d].map(([value, prob]) => [-value, prob]))
-  return negate(bestOf(negate(dist), rolls))
+  return negateDist(bestOf(negateDist(dist), rolls))
+}
+
+// Flip the sign of every value, for rolls that are subtracted
+export function negateDist(dist) {
+  return new Map([...dist].map(([value, prob]) => [-value, prob]))
 }
 
 // Multiply every probability by a factor

@@ -11,9 +11,9 @@ export class Attack {
     this.isSave = toHitf.includes('SAVE')
     this.isHalfOnSave = this.isSave && toHitf.includes('HALF')
 
-    const damage = new DiceFormula(damagef)
-    this.damageAvgOnHit = damage.avgRoll()
-    this.damageDistOnHit = damage.frequencies()
+    const onHit = damageRoll(new DiceFormula(damagef))
+    this.damageAvgOnHit = onHit.avg
+    this.damageDistOnHit = onHit.dist
 
     if (this.isSave) return
 
@@ -28,10 +28,10 @@ export class Attack {
       const lowestCrit = 21 - d20.critFaces
       this.hitDist = toHit.frequencies({ keepNatural: face => face > 1 && face < lowestCrit })
       this.critRangeDist = toHit.frequencies({ keepNatural: face => face >= lowestCrit && face < 20 })
-      const critDamage = new DiceFormula(damagef, { isCritHit: true })
       this.natural20Chance = d20.die.distribution(face => face === 20).get(20)
-      this.critAvg = critDamage.avgRoll()
-      this.critDist = critDamage.frequencies()
+      const onCrit = damageRoll(new DiceFormula(damagef, { isCritHit: true }))
+      this.critAvg = onCrit.avg
+      this.critDist = onCrit.dist
     }
   }
 
@@ -74,6 +74,21 @@ export class Attack {
     }
     return result
   }
+}
+
+// Average and distribution of a damage formula. Penalties can't bring damage below 0.
+function damageRoll(formula) {
+  const dist = formula.frequencies()
+  if (![...dist.keys()].some(value => value < 0)) return { avg: formula.avgRoll(), dist }
+
+  const result = new Map()
+  let avg = 0
+  for (const [value, prob] of dist) {
+    const damage = Math.max(value, 0)
+    addProbability(result, damage, prob)
+    avg += damage * prob
+  }
+  return { avg, dist: result }
 }
 
 // Attack rolls need to equal or exceed the AC

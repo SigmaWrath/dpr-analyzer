@@ -676,7 +676,7 @@ const AttackCard = forwardRef(function AttackCard(
         >
           <p className='formula' style={{margin: 2}}>
             <span className='formula-label'> Damage Formula: </span>
-            <span className='formula-value'>{attack.damagef.replace(/\+/g, '+\u200B')}</span>
+            <span className='formula-value'>{attack.damagef.replace(/[+-]/g, '$&\u200B')}</span>
           </p>
           { attack.hitf.includes("SAVE") ? 
             (
@@ -692,7 +692,7 @@ const AttackCard = forwardRef(function AttackCard(
             : (
               <p className='formula' style={{margin: 2}}>
                 <span className='formula-label'> Attack Roll Formula: </span>
-                <span className='formula-value'> {attack.hitf.replace(/\+/g, '+\u200B')} </span>
+                <span className='formula-value'> {attack.hitf.replace(/[+-]/g, '$&\u200B')} </span>
               </p>
             )
           }

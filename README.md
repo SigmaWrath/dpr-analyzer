@@ -59,7 +59,7 @@ Targets are assumed to fail their save 50% of the time, so AC doesn't affect the
 
 ## Dice formulas
 
-Formulas are made of dice and whole numbers, joined with `+`.
+Formulas are made of dice and whole numbers, joined with `+` or `-`.
 
 | Write | Meaning |
 |---|---|
@@ -76,6 +76,7 @@ Formulas are made of dice and whole numbers, joined with `+`.
 | `C1d8` | A d8 that's only rolled on a critical hit, and isn't doubled. Only for damage. |
 | `2d6m` | Two d6s whose extra dice on a critical hit are maxed out instead of rolled, so a crit deals `2d6+12`. Only for damage. |
 | `5` | A flat bonus |
+| `-1d4` or `-2` | A penalty, like Bane. It isn't doubled on a crit, and damage can't go below 0. |
 
 You can combine these. `A` also works as `D` or `E`, and `f`, `r`, `c` and `m` go after the die in any order. For example, `A2d6f3` rolls the whole set twice with a floor of 3, and `Ad20c10%` has advantage and a wider crit range.
 
@@ -100,7 +101,6 @@ Some rules to keep in mind:
 - `A`, `D`, `E` and `C` must be capital letters, and the `d` must be lowercase.
 - On a d20 with advantage or disadvantage, like `Ad20r1`, only one of the dice can be rerolled, as in the D&D rules.
 - A crit chance needs to be a multiple of 5%, because each side of a d20 is 5%. It only matters when **Evaluate Crit/Fail** is on.
-- Subtraction isn't supported. If you have a penalty, take it out of your bonus: for +9 with a -5 penalty, write `1d20+4`.
 
 A box turns red if its formula isn't valid, and a message tells you what's wrong.
 

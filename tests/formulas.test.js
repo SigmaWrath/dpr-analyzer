@@ -163,6 +163,64 @@ test('maxed crit dice', () => {
   }
 })
 
+test('subtraction', () => {
+  const roll = (formula, dice, total, options) => {
+    const expected = enumerate(dice, total)
+    const parsed = new DiceFormula(formula, options)
+    assertDist(parsed.frequencies(), expected, formula)
+    const avg = sum([...expected].map(([value, prob]) => value * prob))
+    assert.ok(Math.abs(parsed.avgRoll() - avg) < 1e-12, `${formula}: average`)
+  }
+  roll('1d20+5-1d4', [20, 4], r => r[0] + 5 - r[1]) // Bane
+  roll('d20-1', [20], r => r[0] - 1)
+  roll('-1d4+d20', [4, 20], r => r[1] - r[0])
+  roll('2d6-2d4-3+1', [6, 6, 4, 4], r => r[0] + r[1] - r[2] - r[3] - 2)
+  roll('d6-d6', [6, 6], r => r[0] - r[1]) // not cancelled out
+  roll('d8-Ad4', [8, 4, 4], r => r[0] - Math.max(r[1], r[2]))
+  roll('d8-A2d4', [8, 4, 4, 4, 4], r => r[0] - Math.max(r[1] + r[2], r[3] + r[4]))
+  roll('d20 \u2212 1', [20], r => r[0] - 1) // other dashes
+  roll('d20\u20131', [20], r => r[0] - 1)
+
+  // Penalties aren't doubled on a crit
+  const crit = { isCritHit: true }
+  roll('d8+3-d4', [8, 8, 4], r => r[0] + r[1] + 3 - r[2], crit)
+  roll('d8-A2d4', [8, 8, 4, 4, 4, 4], r => r[0] + r[1] - Math.max(r[2] + r[3], r[4] + r[5]), crit)
+
+  assert.equal(formulaError('Ad20c10%+9-1d4', { isAttackRoll: true }), '')
+  assert.match(formulaError('d20-d20c10%', { isAttackRoll: true }), /can't have a crit chance/)
+  assert.match(formulaError('2d6-1d4m'), /Subtracted dice aren't doubled/)
+  for (const formula of ['-', '5-', '5--1', '5+-1', '5-+1', '+5', '2d-6', '-+5']) {
+    assert.equal(formulaError(formula), 'Invalid dice formula', formula)
+  }
+})
+
+test('attack rolls with penalties', () => {
+  for (const [toHitf, bonusDice, penalty] of [['d20+5-1d4', [4], r => r[1]], ['d20+5-2', [], () => 2], ['d20+5-d20', [20], r => r[1]]]) {
+    const attack = new Attack({ name: '', damagef: '1', toHitf, isCrit: true })
+    for (const ac of [5, 15, 24]) {
+      const outcomes = enumerate([20, ...bonusDice], r => r[0] === 20 ? 'crit' : r[0] > 1 && r[0] + 5 - penalty(r) >= ac ? 'hit' : 'miss')
+      assert.ok(Math.abs(attack.probToHit(ac) - (outcomes.get('hit') ?? 0)) < 1e-12, `${toHitf} against AC ${ac}`)
+      assert.ok(Math.abs(attack.probToCrit(ac) - outcomes.get('crit')) < 1e-12, `${toHitf} crits`)
+    }
+  }
+})
+
+test('damage never goes below 0', () => {
+  const attack = new Attack({ name: '', damagef: 'd4-2', toHitf: '99' })
+  assertDist(new Map([...attack.damageDist(10)].filter(([, prob]) => prob > 0)), new Map([[0, 0.5], [1, 0.25], [2, 0.25]]), 'd4-2')
+  assert.equal(attack.damageAvg(10), 0.75)
+
+  const crit = new Attack({ name: '', damagef: 'd4-3', toHitf: 'd20', isCrit: true })
+  for (const ac of [5, 15]) {
+    const dist = crit.damageDist(ac)
+    assert.ok([...dist.keys()].every(value => value >= 0))
+    assert.ok(Math.abs(sum([...dist.values()]) - 1) < 1e-12)
+    assert.ok(Math.abs(crit.damageAvg(ac) - sum([...dist].map(([value, prob]) => value * prob))) < 1e-12)
+  }
+  const save = new Attack({ name: '', damagef: 'd4-3', toHitf: 'SAVE HALF' })
+  assert.ok([...save.damageDist(10).keys()].every(value => value >= 0))
+})
+
 test('crit ranges do nothing when crits are off', () => {
   const damage = toHitf => new Attack({ name: '', damagef: '2d6', toHitf }).damageDist(15)
   assertDist(damage('d20c10%+5'), damage('d20+5'), 'crits off')
