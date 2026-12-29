@@ -1,9 +1,9 @@
 import { Die } from './Die.js'
 import { addConstant, addDists } from './probabilityUtils.js'
 
-// [C][count][mode][set size]d[sides][options], like "2d6", "Ad20c10%", "2Ad6", "A2d6f3", "d20r1" or "C1d8".
+// [C][count][mode][set size]d[sides][options], like "2d6", "Ad20c10%", "2Ad6", "A2d6f3", "d20r1", "2d6m" or "C1d8".
 // C is for dice that are only rolled on a critical hit.
-const DICE_TERM = /^(C?)(\d*)(?:([ADE])(\d*))?d(\d+)((?:[fr]\d+|c\d+%)*)$/
+const DICE_TERM = /^(C?)(\d*)(?:([ADE])(\d*))?d(\d+)((?:[fr]\d+|c\d+%|m)*)$/
 const CONSTANT_TERM = /^\d+$/
 
 // A sum of dice and constants, like "Ad20+2d4+5".
@@ -11,10 +11,10 @@ const CONSTANT_TERM = /^\d+$/
 export class DiceFormula {
   constructor(formula, { isCritHit = false, isAttackRoll = false } = {}) {
     this.formula = formula
-    this.isCritHit = isCritHit // crit hits roll all the dice twice
+    this.isCritHit = isCritHit // crit hits roll the dice twice, unless they use m
     this.constant = 0
 
-    const groups = new Map() // {term without its count: {die, count, isSet, critFaces}}, so that like dice are grouped together
+    const groups = new Map() // {term without its count: {die, count, isSet, isCritOnly, isCritMaxed, critFaces}}, so that like dice are grouped together
     for (const rawTerm of formula.split('+')) {
       const term = rawTerm.trim()
       if (CONSTANT_TERM.test(term)) {
@@ -24,6 +24,8 @@ export class DiceFormula {
       const { key, count, ...group } = parseDice(term, { isCritHit, isAttackRoll })
       if (!groups.has(key)) groups.set(key, { ...group, count: 0 })
       groups.get(key).count += count
+      // Instead of rolling the extra dice from a crit, m gives them their highest number
+      if (isCritHit && group.isCritMaxed) this.constant += count * group.die.setSize * group.die.sides
     }
     this.groups = [...groups.values()].filter(group => group.count > 0)
   }
@@ -60,9 +62,9 @@ export class DiceFormula {
     return addConstant(result, this.constant)
   }
 
-  // On a crit, sets already have twice as many dice in them, and crit-only dice aren't doubled
-  timesRolled({ count, isSet, isCritOnly }) {
-    return this.isCritHit && !isSet && !isCritOnly ? 2 * count : count
+  // On a crit, sets already have twice as many dice in them, and crit-only or maxed dice aren't rolled again
+  timesRolled({ count, isSet, isCritOnly, isCritMaxed }) {
+    return this.isCritHit && !isSet && !isCritOnly && !isCritMaxed ? 2 * count : count
   }
 }
 
@@ -81,7 +83,12 @@ function parseDice(term, { isCritHit, isAttackRoll }) {
   const floors = [...options.matchAll(/f(\d+)/g)].map(option => Number(option[1]))
   const rerolls = [...options.matchAll(/r(\d+)/g)].map(option => Number(option[1]))
   const crits = [...options.matchAll(/c(\d+)%/g)].map(option => Number(option[1]))
-  if ([floors, rerolls, crits].some(values => values.length > 1)) throw new Error('Use f, r and c only once per die')
+  const maxes = [...options.matchAll(/m/g)]
+  if ([floors, rerolls, crits, maxes].some(values => values.length > 1)) throw new Error('Use f, r, c and m only once per die')
+
+  const isCritMaxed = maxes.length > 0
+  if (isCritMaxed && isAttackRoll) throw new Error('Maxed crit dice only work in damage formulas')
+  if (isCritMaxed && isCritOnly) throw new Error("Crit-only dice aren't doubled, so they can't use m")
 
   const [floor = 1] = floors
   if (floor < 1 || floor > sides) throw new Error(`The minimum roll of a d${sides} must be from 1 to ${sides}`)
@@ -102,11 +109,12 @@ function parseDice(term, { isCritHit, isAttackRoll }) {
   const critFaces = critPercent / 5 // each side of a d20 is 5%
 
   return {
-    key: [isCritOnly, mode, isSet && setSize, sides, floor, reroll, critFaces].join(),
-    die: new Die(sides, mode, { floor, reroll, setSize: isCritHit && isSet && !isCritOnly ? 2 * setSize : setSize }),
+    key: [isCritOnly, mode, isSet && setSize, sides, floor, reroll, critFaces, isCritMaxed].join(),
+    die: new Die(sides, mode, { floor, reroll, setSize: isCritHit && isSet && !isCritOnly && !isCritMaxed ? 2 * setSize : setSize }),
     count: isCritOnly && !isCritHit ? 0 : count,
     isSet,
     isCritOnly,
+    isCritMaxed,
     critFaces,
   }
 }

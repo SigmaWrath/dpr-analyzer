@@ -74,9 +74,10 @@ Formulas are made of dice and whole numbers, joined with `+`.
 | `d20r1` | A d20 that's rerolled once if it lands on 1, keeping the new roll. `2d6r2` rerolls each 1 or 2. |
 | `d20c10%` | A d20 with a 10% crit chance, so it crits on a 19 or 20. `d20c15%` crits on 18 to 20, and so on. Only for attack rolls. |
 | `C1d8` | A d8 that's only rolled on a critical hit, and isn't doubled. Only for damage. |
+| `2d6m` | Two d6s whose extra dice on a critical hit are maxed out instead of rolled, so a crit deals `2d6+12`. Only for damage. |
 | `5` | A flat bonus |
 
-You can combine these. `A` also works as `D` or `E`, and `f`, `r` and `c` go after the die in any order. For example, `A2d6f3` rolls the whole set twice with a floor of 3, and `Ad20c10%` has advantage and a wider crit range.
+You can combine these. `A` also works as `D` or `E`, and `f`, `r`, `c` and `m` go after the die in any order. For example, `A2d6f3` rolls the whole set twice with a floor of 3, and `Ad20c10%` has advantage and a wider crit range.
 
 Some examples:
 
@@ -90,6 +91,7 @@ Some examples:
 | Greatsword with Savage Attacker | `A2d6+4` |
 | Champion Fighter's attack at +7 (Improved Critical) | `d20c10%+7` |
 | Weapon that deals an extra 1d8 on a crit | `2d6+4+C1d8` |
+| Greatsword, if your table maxes the extra dice on a crit | `2d6m+4` |
 | Halfling's attack at +7 | `d20r1+7` |
 | Attack that always hits | `99` as the attack roll formula |
 
@@ -135,6 +137,7 @@ With **Evaluate Crit/Fail** on:
 - A natural 1 always misses.
 - With a wider crit range, like `d20c10%`, the extra numbers only crit if they hit the AC. Only a natural 20 hits no matter what.
 - Crit-only dice like `C1d8` are added once, not doubled. With **Evaluate Crit/Fail** off, they're never rolled.
+- Dice with `m` add their highest number instead of rolling twice. It's per die, so `1d8m+3d8` crits as `1d8+8+6d8`.
 - `A2d6` crits as `A4d6`, so the whole doubled set is rolled twice. `2Ad6` crits as `4Ad6`.
 - Advantage, disadvantage and Elven Accuracy change the odds of each. For example, advantage raises the chance of a crit from 5% to 9.75%.
 

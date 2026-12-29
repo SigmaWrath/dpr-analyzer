@@ -133,6 +133,36 @@ test('crit-only dice', () => {
   }
 })
 
+test('maxed crit dice', () => {
+  const both = (formula, normal, crit) => {
+    assertDist(new DiceFormula(formula).frequencies(), new DiceFormula(normal).frequencies(), `${formula} normally`)
+    const critFormula = new DiceFormula(formula, { isCritHit: true })
+    assertDist(critFormula.frequencies(), new DiceFormula(crit).frequencies(), `${formula} on a crit`)
+    assert.ok(Math.abs(critFormula.avgRoll() - new DiceFormula(crit).avgRoll()) < 1e-12, formula)
+  }
+  both('2d6m+4', '2d6+4', '2d6+12+4')
+  both('1d8m+7+3d8', '1d8+7+3d8', '1d8+8+7+6d8') // only the dice with m are maxed
+  both('d8m+2d8m', '3d8', '3d8+24')
+  both('A2d6m', 'A2d6', 'A2d6+12')
+  both('2Ad6m', '2Ad6', '2Ad6+12')
+  both('2d6f3r1m', '2d6r1f3', '2d6f3r1+12')
+  both('2d6mf3', '2d6f3', '2d6f3+12') // any order
+  both('2d6m+C1d8', '2d6', '2d6+12+1d8')
+  both('0d6m', '0', '0')
+
+  const attack = new Attack({ name: '', damagef: '2d6m+4', toHitf: 'd20+5', isCrit: true })
+  assert.ok(Math.abs(attack.damageAvg(15) - (0.5 * 11 + 0.05 * 23)) < 1e-12)
+  const critsOff = new Attack({ name: '', damagef: '2d6m+4', toHitf: 'd20+5' })
+  assert.ok(Math.abs(critsOff.damageAvg(15) - 0.55 * 11) < 1e-12)
+
+  assert.match(formulaError('2d6mm'), /only once per die/)
+  assert.match(formulaError('d20m+5', { isAttackRoll: true }), /only work in damage formulas/)
+  assert.match(formulaError('C1d8m'), /aren't doubled/)
+  for (const formula of ['2d6m5', 'm2d6', '2d6M', '5m']) {
+    assert.equal(formulaError(formula), 'Invalid dice formula', formula)
+  }
+})
+
 test('crit ranges do nothing when crits are off', () => {
   const damage = toHitf => new Attack({ name: '', damagef: '2d6', toHitf }).damageDist(15)
   assertDist(damage('d20c10%+5'), damage('d20+5'), 'crits off')
