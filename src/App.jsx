@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, forwardRef } from 'react'
 import { Input, Space, Switch, ConfigProvider, theme, Button, Card, Flex, FloatButton,
-            Tooltip, Typography, ColorPicker, Checkbox, Col, Row, Segmented, Select, message} from "antd";
-import { CheckOutlined, DeleteOutlined, EditOutlined, EllipsisOutlined, ImportOutlined, MenuOutlined, MinusOutlined, PlusOutlined, QuestionCircleOutlined, SaveOutlined } from '@ant-design/icons';
+            Tooltip, Typography, ColorPicker, Checkbox, Col, Row, Segmented, Select, /* Tour, */ message} from "antd";
+import { CheckOutlined, /* CompassOutlined, */ DeleteOutlined, EditOutlined, EllipsisOutlined, ImportOutlined, MenuOutlined, MinusOutlined, PlusOutlined, QuestionCircleOutlined, SaveOutlined } from '@ant-design/icons';
 import './App.css'
 const {Title, Text} = Typography
 import { DEFAULT_GRAPH_COLOR, partnerColor } from './colors.js';
@@ -42,11 +42,19 @@ import { CSS } from "@dnd-kit/utilities";
     </ConfigProvider>*/
 
 /* TODO (polish):
-      1. Guided tour and credits.
+      1. Credits.
+      2. Guided tour: built with antd's Tour, but commented out (not a fan of it). Maybe try a different approach.
 
    Ask for opinions:
       1. Confirmation Modal for removing attack cards? (or for editing cards)
       2. Perhaps: an ability to let you zoom into the graphs, or temporarily make them full screen.
+
+   v1.5:
+      1. Sample round (run one sim).
+      2. Take integral on the damage distribution graph (by zooming in to selection).
+      3. Cross-sections? (miss/hit/crit for each attack)
+      4. Average Damage per AC: change to line graph, with a clear point at each AC? Or eliminate only one of
+          bar graph or text readout.
 
    v2:
       1. Riders: a way to analyze 1/round things. Find total chance of hit per round??
@@ -55,10 +63,91 @@ import { CSS } from "@dnd-kit/utilities";
           Could input in AttackInput, and replace SaveSwitch with a select menu that includes Rider.
       2. Expanded view of attack cards, w/ no scrolling??
       3. Cloud saves: Cognito -> S3. Get IAM right. (Might not be needed, now that builds save to files.)
-      4. Average Damage per AC as a line graph, with a clear point at each AC. Great for comparing builds.
 */
 
 const HELP_URL = 'https://github.com/SigmaWrath/dpr-analyzer#readme'
+/* Guided tour, commented out until the user decides whether to keep it.
+const TOUR_SEEN_KEY = 'dpr-analyzer-tour-seen'
+
+// Guided tour of the page. Targets are looked up when each step opens, since some only exist after rendering.
+const element = selector => () => document.querySelector(selector)
+const TOUR_STEPS = [
+  {
+    title: 'Welcome to DPR Analyzer',
+    description: "See how much damage your character deals each round, against any range of Armor Classes. Here's a quick look around.",
+  },
+  {
+    title: 'Name your build',
+    description: 'Click the pencil to rename it. The name is also used for saved files.',
+    target: element('.analyzer-title'),
+  },
+  {
+    title: 'Describe an attack',
+    description: 'Give it a name, a damage formula and an attack roll formula, then the number of times you make it each round. For spells with a saving throw, flip the switch.',
+    target: element('.input-stack'),
+  },
+  {
+    title: 'Dice formulas',
+    description: <>
+      Use dice and flat bonuses, like <code>2d6+4</code> for damage or <code>Ad20+7</code> for an attack with advantage.
+      There are also formulas for crit ranges, rerolls and more. A box turns red if a formula isn't valid. The Help button lists them all.
+    </>,
+    target: element('input[placeholder="Damage formula"]'),
+  },
+  {
+    title: 'Add it to your round',
+    description: 'Your attacks appear as cards below. Drag them to reorder, use + and − to change how many you make, or click the pencil to edit one.',
+    target: element('.card-stack'),
+  },
+  {
+    title: 'Choose the ACs',
+    description: 'The range of Armor Classes to analyze, and a Test AC to look at in detail.',
+    target: element('.tour-acs'),
+  },
+  {
+    title: 'Graph Color and crits',
+    description: 'Pick the colors of the charts. Turn on Evaluate Crit/Fail to include critical hits and natural 1s.',
+    target: element('.tour-crit'),
+  },
+  {
+    title: 'Analyze',
+    description: 'Calculates everything once you have at least one attack. Click it again after making changes.',
+    target: element('.tour-analyze'),
+  },
+  {
+    title: 'Damage Distribution',
+    description: 'The chance of dealing each damage total against your Test AC. The bar at 0 is the chance of dealing no damage at all.',
+    target: element('.item1'),
+    placement: 'right',
+  },
+  {
+    title: 'Every AC at once',
+    description: 'The same distribution for every AC in your range, in 3D. Drag to rotate it and scroll to zoom.',
+    target: element('.item2'),
+    placement: 'left',
+  },
+  {
+    title: 'Average damage',
+    description: 'Your average damage against each AC, as a chart and as numbers. Your Test AC is in color.',
+    target: element('.item4'),
+    placement: 'right',
+  },
+  {
+    title: 'Save, import and help',
+    description: 'Builds are cleared when you close the page, so save them to a file here and import them later. You can also open the help page, or start this tour again.',
+    target: element('.ant-float-btn-group'),
+    placement: 'topRight',
+  },
+]
+
+function hasSeenTour() {
+  try {
+    return localStorage.getItem(TOUR_SEEN_KEY) !== null
+  } catch {
+    return true // storage is blocked, so don't show the tour on every visit
+  }
+}
+*/
 
 function SaveSwitch({
   switchState, 
@@ -826,7 +915,7 @@ function AnalyzerConfiguration({
 
   return (
     <div class="attack-input">
-      <Flex gap={8} style={{width: "28vw"}}>
+      <Flex className="tour-acs" gap={8} style={{width: "28vw"}}>
         <ErrorTooltip error={acError && "Min AC must be lower than Max AC"} value={minAC} style={{ flex: 1 }}>
           <ACInput label="Min AC:" status={acError} value={minAC} onChange={setMinAC} />
         </ErrorTooltip>
@@ -842,8 +931,9 @@ function AnalyzerConfiguration({
           setGraphColor={setGraphColor}
           setLowColor={setLowColor}
         />
-        <Checkbox checked={isCrit} onChange={e => setIsCrit(e.target.checked)}>Evaluate Crit/Fail</Checkbox>
+        <Checkbox className="tour-crit" checked={isCrit} onChange={e => setIsCrit(e.target.checked)}>Evaluate Crit/Fail</Checkbox>
         <Button 
+          className="tour-analyze"
           color='green' 
           variant='solid' 
           icon={<CheckOutlined />}
@@ -1257,6 +1347,25 @@ function App() {
     setIsLoading(false)
   };
 
+  /* Guided tour
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [isTourOpen, setIsTourOpen] = useState(hasSeenTour() == false) // shown once, on the first visit
+
+  const startTour = () => {
+    setIsMenuOpen(false)
+    setIsTourOpen(true)
+  }
+
+  const closeTour = () => {
+    setIsTourOpen(false)
+    try {
+      localStorage.setItem(TOUR_SEEN_KEY, 'true')
+    } catch {
+      // the tour will just show again next time
+    }
+  }
+  */
+
   const saveToFile = () => {
     const url = URL.createObjectURL(new Blob([serializeState(currentState())], { type: 'application/json' }))
     const link = document.createElement('a')
@@ -1408,8 +1517,18 @@ function App() {
               resultAvgs={resultAvgs}/>
           </div> 
         </div>
+        {/* Guided tour
+        <Tour
+          open={isTourOpen}
+          steps={TOUR_STEPS}
+          onClose={closeTour}
+          onFinish={closeTour}
+        />
+        */}
         <FloatButton.Group
           trigger="click"
+          // open={isMenuOpen} // for the guided tour
+          // onOpenChange={setIsMenuOpen}
           style={{ insetInlineEnd: 24, color: '#ffffff'}}
           icon={<EllipsisOutlined />}
         >
@@ -1422,6 +1541,11 @@ function App() {
           <Tooltip title={"Help"} placement='left'>
             <FloatButton type='default' icon={<QuestionCircleOutlined style={{color: '#9254de'}} />} href={HELP_URL} target='_blank' />
           </Tooltip>
+          {/* Guided tour
+          <Tooltip title={"Tour"} placement='left'>
+            <FloatButton type='default' icon={<CompassOutlined style={{color: '#faad14'}} />} onClick={startTour} />
+          </Tooltip>
+          */}
         </FloatButton.Group>
         <input
           ref={importRef}
