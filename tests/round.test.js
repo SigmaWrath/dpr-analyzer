@@ -18,7 +18,7 @@ test('lists every attack', () => {
   assert.deepEqual(round.map(({ name }) => name), ['Smite', 'Dagger (1 of 2)', 'Dagger (2 of 2)', 'Fireball'])
   assert.equal(new Set(round.map(({ id }) => id)).size, 4)
   assert.deepEqual(round.map(({ outcomes }) => outcomes.map(({ id }) => id).join()), ['miss,hit,crit', 'miss,hit,crit', 'miss,hit,crit', 'fail,success'])
-  assert.equal(round[0].critDamage, '16d8+7+1d8')
+  assert.equal(round[0].critDamage, '17d8+7')
   assert.equal(round[3].critDamage, null)
   for (const { outcomes, name } of round) near(total(outcomes.map(({ probability }) => probability)), 1, name)
 
