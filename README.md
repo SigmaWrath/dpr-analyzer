@@ -158,13 +158,13 @@ You can hover over any chart to see its values. Probabilities are rounded to two
 
 Drag the 3D chart to rotate it and scroll to zoom. Each chart also has a toolbar in its top right corner, where you can download it as an image.
 
-To find the chance of a range of damage, fill in the boxes under the Damage Distribution. Leave one empty for no limit: from `86` to empty is the chance of dealing 86 or more.
+To find the chance of a range of damage, fill in the boxes under the Damage Distribution. Leave one empty for no limit: `86` and an empty box is the chance of dealing 86 or more.
 
 ### What if…
 
-Pick whether each attack misses, hits or crits against your Test AC, or leave it on **Any**. The panel shows the chance of your picks happening and your average damage when they do. The Damage Distribution and its range boxes follow your picks too.
+Pick whether each attack misses, hits or crits against your Test AC, or leave it on **Any**. The blue numbers are the chance of your picks happening and your average damage when they do. The Damage Distribution and its range boxes follow your picks too.
 
-Click **Roll** to play out one round at random. Attacks that you've picked an outcome for always go that way.
+Click **Roll** to play out one round at random. The dotted lines mark what you rolled, and **Luck** is the percentage of rounds that it beats. Attacks that you've picked an outcome for always go that way.
 
 When you pick a crit, you'll see the formula it rolls. With **Evaluate Crit/Fail** on, you can also hover over the damage formula on an attack card.
 

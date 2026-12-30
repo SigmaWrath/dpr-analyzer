@@ -74,8 +74,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  font-size: 14px;
+  gap: 6px;
+  font-size: 13px;
+  white-space: nowrap;
   color: #a6a6a6;
 }
 
@@ -123,13 +124,7 @@
 
 .what-if .what-if-title {
   margin: 0;
-}
-
-.what-if-ac {
-  margin-left: 6px;
-  font-size: 14px;
-  font-weight: 400;
-  color: #a6a6a6;
+  white-space: nowrap;
 }
 
 .what-if-hint {
@@ -151,13 +146,6 @@
 .what-if .is-picked .ant-segmented-item-selected,
 .what-if .is-picked .ant-segmented-thumb {
   background-color: #1668dc;
-}
-
-/* Lets the last attack scroll out from under the menu button */
-.what-if-attacks::after {
-  content: "";
-  display: block;
-  height: 24px;
 }
 
 .what-if-attack {
@@ -184,12 +172,64 @@
   color: #a6a6a6;
 }
 
-/* Leaves room for the menu button in the corner */
 .what-if-results {
-  padding-right: 56px;
   display: flex;
-  flex-wrap: wrap;
-  gap: 2px 20px;
+  gap: 14px;
+  white-space: nowrap;
+  color: #a6a6a6;
+}
+
+.what-if-results b {
+  font-size: 18px;
+  color: #69a9ff;
+}
+
+/* The outcome that was rolled */
+.what-if .ant-segmented .is-rolled {
+  outline: 2px dotted #ffffff;
+  outline-offset: -2px;
+}
+
+/* Leaves room for the menu button in the corner */
+.what-if-roll {
+  min-height: 32px;
+  padding: 10px 56px 0 0;
+  border-top: 1px solid #303030;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.what-if-total {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.luck {
+  flex: 1 1 auto;
+  max-width: 220px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #a6a6a6;
+}
+
+.luck-track {
+  position: relative;
+  flex: 1 1 auto;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, #d9534f, #8c8c8c, #52c41a);
+}
+
+.luck-dot {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffffff;
+  transform: translate(-50%, -50%);
 }
 
 .flex-container {
@@ -306,5 +346,49 @@
   }
 }
 
+.input-stack .ant-switch-inner {
+  white-space: nowrap;
+}
 
+.graph-color-label {
+  margin-right: 4px;
+}
 
+/* Make the settings fit when the middle panel is narrow */
+@media (max-width: 1390px) {
+  .graph-color-label {
+    display: none;
+  }
+
+  .settings-row {
+    white-space: nowrap;
+  }
+
+  .ac-input .ant-space-addon,
+  .ac-input .ant-input {
+    padding-inline: 6px;
+  }
+
+  .ac-input .ant-input {
+    text-align: center;
+  }
+}
+
+@media (max-width: 1090px) {
+  .ac-input .ant-space-addon,
+  .ac-input .ant-input {
+    padding-inline: 3px;
+  }
+
+  .settings-row .tour-analyze {
+    padding-inline: 8px !important;
+  }
+
+  .what-if-results b {
+    font-size: 16px;
+  }
+
+  .what-if-results {
+    gap: 10px;
+  }
+}

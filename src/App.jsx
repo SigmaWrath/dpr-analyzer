@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef, forwardRef } from 'react'
 import { Input, Space, Switch, ConfigProvider, theme, Button, Card, Flex, FloatButton,
             Tooltip, Typography, ColorPicker, Checkbox, Segmented, Select, /* Tour, */ message} from "antd";
-import { CheckOutlined, /* CompassOutlined, */ DeleteOutlined, EditOutlined, EllipsisOutlined, ImportOutlined, MenuOutlined, MinusOutlined, PlusOutlined, QuestionCircleOutlined, SaveOutlined } from '@ant-design/icons';
+import { CheckOutlined, /* CompassOutlined, */ DeleteOutlined, EditOutlined, EllipsisOutlined, ImportOutlined, MenuOutlined, MinusOutlined, PlusOutlined, QuestionCircleOutlined, SaveOutlined, UndoOutlined } from '@ant-design/icons';
 import './App.css'
 const {Title, Text} = Typography
 import { DEFAULT_GRAPH_COLOR, partnerColor } from './colors.js';
@@ -303,6 +303,7 @@ function ClearButton({
 }
 
 const ZERO_WIDTH = /[\u00A0\u200B-\u200D\uFEFF]/g
+const TO_HIT_WIDTH = 'min(18vw, 28vw - 124px)' // leaves room for the switch
 const TYPING_PAUSE = 400 // milliseconds
 
 // Explains what's wrong with an input while it's focused or hovered over.
@@ -414,7 +415,7 @@ function AttackInput(
             { !switchState && (
               <ErrorTooltip error={toHitError} value={attackValue}>
                 <Input 
-                  style={{ width : "18vw" }} 
+                  style={{ width: TO_HIT_WIDTH }}
                   placeholder="Attack roll formula" 
                   value={attackValue} 
                   status={toHitError && 'error'}
@@ -429,7 +430,7 @@ function AttackInput(
               <Select
                 className='save-select'
                 variant='filled'
-                style={{ width: '18vw' }}
+                style={{ width: TO_HIT_WIDTH }}
                 value={saveOption}
                 onChange={setSaveOption}
                 options={[
@@ -676,9 +677,9 @@ const AttackCard = forwardRef(function AttackCard(
           } 
         >
           <p className='formula' style={{margin: 2}}>
-            <span className='formula-label'> Damage Formula: </span>
+            <span className='formula-label'> Damage: </span>
             { critDamage && !isOverlay
-              ? <Tooltip title={`On a crit: ${breakable(critDamage)}`}>
+              ? <Tooltip title={`Crit: ${breakable(critDamage)}`}>
                   <span className='formula-value has-crit-version'>{breakable(attack.damagef)}</span>
                 </Tooltip>
               : <span className='formula-value'>{breakable(attack.damagef)}</span>
@@ -688,16 +689,16 @@ const AttackCard = forwardRef(function AttackCard(
             (
               ( attack.hitf.includes("HALF") 
               ? (<p className='formula-label' style={{margin: 2}}>
-                  <span /*style={{color: '#006163ff'}}*/>Saving Throw 50% (<i>half</i> damage on success)</span>
+                  <span /*style={{color: '#006163ff'}}*/>Saving Throw: 50%, <i>half</i> on success</span>
                 </p>)
               : (<p className='formula-label' style={{margin: 2}}>
-                  <span /*style={{color: '#006163ff'}}*/>Saving Throw 50% (<i>no</i> damage on success)</span>
+                  <span /*style={{color: '#006163ff'}}*/>Saving Throw: 50%, <i>none</i> on success</span>
                 </p>)
               )
             ) 
             : (
               <p className='formula' style={{margin: 2}}>
-                <span className='formula-label'> Attack Roll Formula: </span>
+                <span className='formula-label'> Attack Roll: </span>
                 <span className='formula-value'> {breakable(attack.hitf)} </span>
               </p>
             )
@@ -824,7 +825,7 @@ function AttackDisplay({
 // A labeled box for a 2-digit AC
 function ACInput({ label, status, value, onChange, style }) {
   return (
-    <Space.Compact style={{ display: 'flex', ...style }}>
+    <Space.Compact className="ac-input" style={{ display: 'flex', ...style }}>
       <Space.Addon>{label}</Space.Addon>
       <Input
         count={AC_COUNT}
@@ -880,14 +881,14 @@ function GraphColorPicker({ graphColor, lowColor, setGraphColor, setLowColor }) 
         </div>
       )}
     >
-      <Button style={{ marginTop: 12, paddingLeft: 4, paddingRight: 8 }}>
+      <Button aria-label="Graph Color" style={{ marginTop: 12, paddingLeft: 4, paddingRight: 4 }}>
         <span style={{
           width: 22,
           height: 22,
           borderRadius: 4,
           background: `linear-gradient(225deg, ${graphColor} 50%, ${shownLowColor} 50%)`
         }} />
-        Graph Color
+        <span className="graph-color-label">Graph Color</span>
       </Button>
     </ColorPicker>
   )
@@ -925,14 +926,14 @@ function AnalyzerConfiguration({
     <div class="attack-input">
       <Flex className="tour-acs" gap={8} style={{width: "28vw"}}>
         <ErrorTooltip error={acError && "Min AC must be lower than Max AC"} value={minAC} style={{ flex: 1 }}>
-          <ACInput label="Min AC:" status={acError} value={minAC} onChange={setMinAC} />
+          <ACInput label="Min AC" status={acError} value={minAC} onChange={setMinAC} />
         </ErrorTooltip>
         <ErrorTooltip error={acError && "Max AC must be greater than Min AC"} value={maxAC} style={{ flex: 1 }}>
-          <ACInput label="Max AC:" status={acError} value={maxAC} onChange={setMaxAC} />
+          <ACInput label="Max AC" status={acError} value={maxAC} onChange={setMaxAC} />
         </ErrorTooltip>
-        <ACInput label="Test AC:" value={testAC} onChange={setTestAC} style={{ flex: 1 }} />
+        <ACInput label="Test AC" value={testAC} onChange={setTestAC} style={{ flex: 1 }} />
       </Flex>
-      <Space style={{ display: 'flex', justifyContent: 'space-between', width: '28vw' }}>
+      <Space className="settings-row" style={{ display: 'flex', justifyContent: 'space-between', width: '28vw' }}>
         <GraphColorPicker
           graphColor={graphColor}
           lowColor={lowColor}
@@ -1042,7 +1043,7 @@ function AveragesGraph({ graphColor, resultAvgs, lastTestAC }) {
       margin: { l: 45, r: 25, t: 50, b: 50 }
     };
 
-    const config = { responsive: true, displaylogo: false };
+    const config = { responsive: true, displayModeBar: false };
 
     Plotly.newPlot(plotRef.current, [trace], layout, config);
   }, [resultAvgs, lastTestAC, labelEvery]);
@@ -1077,14 +1078,14 @@ function DamageRange({ distribution }) {
     .reduce((sum, [, prob]) => sum + prob, 0)
   const hasResult = Object.keys(distribution).length > 0 && !isBackwards
 
-  const box = (label, value, onChange) => (
+  const box = (label, placeholder, value, onChange) => (
     <Input
       size="small"
       aria-label={label}
-      placeholder="any"
+      placeholder={placeholder}
       maxLength={6}
       status={isBackwards && 'error'}
-      style={{ width: 58, textAlign: 'center' }}
+      style={{ width: 52, textAlign: 'center' }}
       value={value}
       onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
     />
@@ -1092,10 +1093,11 @@ function DamageRange({ distribution }) {
 
   return (
     <div className="damage-range">
-      <span>Damage from</span>
-      {box('Lowest damage', from, setFrom)}
-      <span>to</span>
-      {box('Highest damage', to, setTo)}
+      <span>Probability of</span>
+      {box('Lowest damage', 'min', from, setFrom)}
+      <span>–</span>
+      {box('Highest damage', 'max', to, setTo)}
+      <span>damage:</span>
       <span className="damage-range-result">{hasResult ? formatPercent(probability) : '–'}</span>
     </div>
   )
@@ -1171,31 +1173,38 @@ function CrossSectionGraph({ lastTestAC, graphColor, crossSection, isWhatIf, rol
 const OUTCOME_LABELS = { miss: 'Miss', hit: 'Hit', crit: 'Crit', fail: 'Fail', success: 'Success' }
 const MAX_WHAT_IF_ROWS = 50
 
-// Lets you pick how each attack goes, to see how likely that is and how much damage the round deals
-function WhatIfPanel({ ac, round, picks, onPicksChange, scenario, distribution, sample, onRoll }) {
+// Lets you pick how each attack goes, to see how likely that is and how much damage the round deals.
+// Your picks and their results are blue. Rolls are at the bottom, and use the same dotted line as the graph.
+function WhatIfPanel({ round, picks, onPicksChange, scenario, distribution, sample, onRoll, onReset }) {
   if (round.length == 0) {
     return (
       <div className="what-if">
         <Title level={4} className="what-if-title">What if…</Title>
-        <p className="what-if-hint">Analyze a build to see what happens when each attack misses, hits or crits.</p>
+        <p className="what-if-hint">Analyze a build to explore how a round could go.</p>
       </div>
     )
   }
 
-  const { probability, average } = scenario ?? whatIf(round, picks)
-  const chanceOfLess = sample && Object.entries(distribution)
-    .reduce((sum, [damage, prob]) => Number(damage) < sample.total ? sum + prob : sum, 0)
-
   return (
     <div className="what-if">
-      <Flex align="center" justify="space-between">
-        <Title level={4} className="what-if-title">What if… <span className="what-if-ac">AC {ac}</span></Title>
-        <Space size="small">
-          <Button size="small" type="text" disabled={scenario == null} onClick={() => onPicksChange({})}>Reset</Button>
-          <Tooltip title="Play out one round at random">
-            <Button size="small" type="primary" onClick={onRoll}>Roll</Button>
-          </Tooltip>
-        </Space>
+      <Flex align="center" gap={14}>
+        <Title level={4} className="what-if-title">What if…</Title>
+        {scenario &&
+          <div className="what-if-results">
+            <span><b>{formatPercent(scenario.probability)}</b> chance</span>
+            <span><b>{roundToTenth(scenario.average)}</b> avg</span>
+          </div>}
+        <Tooltip title="Reset">
+          <Button
+            aria-label="Reset"
+            size="small"
+            type="text"
+            icon={<UndoOutlined />}
+            style={{ marginLeft: 'auto' }}
+            disabled={scenario == null && sample == null}
+            onClick={onReset}
+          />
+        </Tooltip>
       </Flex>
       <div className="what-if-attacks">
         {round.slice(0, MAX_WHAT_IF_ROWS).map(attack => {
@@ -1205,7 +1214,7 @@ function WhatIfPanel({ ac, round, picks, onPicksChange, scenario, distribution, 
             <div key={attack.id} className="what-if-attack">
               <Flex justify="space-between" gap={12}>
                 <div className="what-if-name" title={attack.name}>{attack.name}</div>
-                {rolled && <b className="what-if-rolled">{OUTCOME_LABELS[rolled.outcome]}, {rolled.damage}</b>}
+                {rolled && <b className="what-if-rolled">{rolled.damage}</b>}
               </Flex>
               <Segmented
                 block
@@ -1219,6 +1228,7 @@ function WhatIfPanel({ ac, round, picks, onPicksChange, scenario, distribution, 
                   ...attack.outcomes.map(({ id, probability }) => ({
                     value: id,
                     label: <>{OUTCOME_LABELS[id]} <span className="what-if-chance">{formatPercent(probability)}</span></>,
+                    className: rolled?.outcome == id ? 'is-rolled' : '',
                     disabled: probability == 0
                   }))
                 ]}
@@ -1227,15 +1237,33 @@ function WhatIfPanel({ ac, round, picks, onPicksChange, scenario, distribution, 
             </div>
           )
         })}
-        {round.length > MAX_WHAT_IF_ROWS &&
-          <p className="what-if-hint">The other {round.length - MAX_WHAT_IF_ROWS} attacks can go any way.</p>}
+        {round.length > MAX_WHAT_IF_ROWS && <p className="what-if-hint">+{round.length - MAX_WHAT_IF_ROWS} more</p>}
       </div>
-      <div className="what-if-results">
-        <span>Chance of this: <b>{formatPercent(probability)}</b></span>
-        <span>Average damage: <b>{roundToTenth(average)}</b></span>
-        {sample && <span>Rolled <b>{sample.total}</b>, better than <b>{formatPercent(chanceOfLess)}</b> of rounds</span>}
+      <div className="what-if-roll">
+        <Tooltip title="Play out a random round">
+          <Button type="primary" onClick={onRoll}>Roll</Button>
+        </Tooltip>
+        {sample && <b className="what-if-total">{sample.total}</b>}
+        {sample && <Luck distribution={distribution} total={sample.total} hasPicks={scenario != null} />}
       </div>
     </div>
+  )
+}
+
+// How a roll compares to every other way that the round could have gone
+function Luck({ distribution, total, hasPicks }) {
+  const damages = Object.entries(distribution)
+  if (damages.length == 1) return null // there's nothing else to compare it to
+
+  const chanceOfLess = damages.reduce((sum, [damage, prob]) => Number(damage) < total ? sum + prob : sum, 0)
+  return (
+    <Tooltip title={`Better than ${formatPercent(chanceOfLess)} of rounds${hasPicks ? ' with your picks' : ''}`}>
+      <div className="luck">
+        <span>Luck</span>
+        <div className="luck-track"><div className="luck-dot" style={{ left: `${chanceOfLess * 100}%` }} /></div>
+        <span>{formatPercent(chanceOfLess)}</span>
+      </div>
+    </Tooltip>
   )
 }
 
@@ -1662,13 +1690,16 @@ function App() {
           </div>
           <div class="item5">
             <WhatIfPanel
-              ac={lastTestAC}
               round={round}
               picks={picks}
               onPicksChange={setPicks}
               scenario={scenario}
               distribution={shownDistribution}
               sample={sample}
+              onReset={() => {
+                setPicks({})
+                setLastSample(null)
+              }}
               onRoll={() => setLastSample({ round, picks, ...sampleRound(round, picks) })}
             />
           </div> 
