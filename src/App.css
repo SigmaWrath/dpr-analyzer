@@ -144,6 +144,12 @@
   word-break: break-word;
 }
 
+.has-crit-version {
+  text-decoration: underline dotted #6b6b6b;
+  text-underline-offset: 4px;
+  cursor: help;
+}
+
 .test-ac {
   color: #03c2c5ff
 }

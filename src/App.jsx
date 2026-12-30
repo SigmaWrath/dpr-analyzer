@@ -5,6 +5,7 @@ import { CheckOutlined, /* CompassOutlined, */ DeleteOutlined, EditOutlined, Ell
 import './App.css'
 const {Title, Text} = Typography
 import { DEFAULT_GRAPH_COLOR, partnerColor } from './colors.js';
+import { critVersion } from './dpr_core/Attack.js';
 import { analyze } from './dpr_core/analyze.js';
 import { formulaError } from './dpr_core/DiceFormula.js';
 import { parseState, saveFileName, serializeState } from './saveFile.js';
@@ -488,6 +489,9 @@ function AttackInput(
   )
 }
 
+// Lets a long formula wrap after each + or -
+const breakable = formula => formula.replace(/[+-]/g, '$&\u200B')
+
 const AttackCard = forwardRef(function AttackCard(
   {
     setAttackName,
@@ -500,6 +504,7 @@ const AttackCard = forwardRef(function AttackCard(
     dprAttacks,
     onDprChange,
     highlightInput,
+    isCrit,
     isOverlay
   },
   ref
@@ -587,6 +592,8 @@ const AttackCard = forwardRef(function AttackCard(
       highlightInput("numAttacks")
     }, 0);
   }
+
+  const critDamage = isCrit ? critVersion(attack) : null
 
   // drag handle + title
   const cardTitle = (
@@ -677,7 +684,12 @@ const AttackCard = forwardRef(function AttackCard(
         >
           <p className='formula' style={{margin: 2}}>
             <span className='formula-label'> Damage Formula: </span>
-            <span className='formula-value'>{attack.damagef.replace(/[+-]/g, '$&\u200B')}</span>
+            { critDamage && !isOverlay
+              ? <Tooltip title={`On a crit: ${breakable(critDamage)}`}>
+                  <span className='formula-value has-crit-version'>{breakable(attack.damagef)}</span>
+                </Tooltip>
+              : <span className='formula-value'>{breakable(attack.damagef)}</span>
+            }
           </p>
           { attack.hitf.includes("SAVE") ? 
             (
@@ -693,7 +705,7 @@ const AttackCard = forwardRef(function AttackCard(
             : (
               <p className='formula' style={{margin: 2}}>
                 <span className='formula-label'> Attack Roll Formula: </span>
-                <span className='formula-value'> {attack.hitf.replace(/[+-]/g, '$&\u200B')} </span>
+                <span className='formula-value'> {breakable(attack.hitf)} </span>
               </p>
             )
           }
@@ -713,7 +725,8 @@ function AttackDisplay({
   attacks,
   onDprChange,
   attackRefs,
-  highlightInput
+  highlightInput,
+  isCrit
 }) {
   const sensors = useSensors(useSensor(PointerSensor));
   const [activeId, setActiveId] = useState(null);
@@ -776,6 +789,7 @@ function AttackDisplay({
           <Flex vertical gap={10}>
             {attacks.map((attack) => (
               <AttackCard
+                isCrit={isCrit}
                 key={attack.name}
                 ref={(el) => (attackRefs.current[attack.name] = el)}
                 setAttackName={setAttackName}
@@ -1511,7 +1525,8 @@ function App() {
                   attacks={dprAttacks}
                   onDprChange={setAttacks}
                   attackRefs={attackRefs}
-                  highlightInput={highlightInput}/>
+                  highlightInput={highlightInput}
+                  isCrit={isCrit}/>
               </div>
             </div>
               <div class='footer' style={{paddingTop: 25}}>

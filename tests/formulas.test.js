@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { DiceFormula, formulaError } from '../src/dpr_core/DiceFormula.js'
-import { Attack } from '../src/dpr_core/Attack.js'
+import { critFormula, DiceFormula, formulaError } from '../src/dpr_core/DiceFormula.js'
+import { Attack, critVersion } from '../src/dpr_core/Attack.js'
 
 const sum = rolls => rolls.reduce((a, b) => a + b, 0)
 
@@ -161,6 +161,31 @@ test('maxed crit dice', () => {
   for (const formula of ['2d6m5', 'm2d6', '2d6M', '5m']) {
     assert.equal(formulaError(formula), 'Invalid dice formula', formula)
   }
+})
+
+test('crit versions of formulas', () => {
+  for (const [formula, expected] of [
+    ['2d6+4', '4d6+4'],
+    ['d8', '2d8'],
+    ['1d8+7+3d8+4d8+Cd8', '16d8+7+1d8'],
+    ['2d6m+4', '2d6+12+4'],
+    ['1d8m+7+3d8', '7d8+8+7'],
+    ['A2d6', 'A4d6'],
+    ['2Ad6f3r1', '4Ad6f3r1'],
+    ['A2d6m', 'A2d6+12'],
+    ['2d6-1d4-2', '4d6-1d4-2'],
+    ['-1+d6', '-1+2d6'],
+    ['d6-C1d4', '2d6-1d4'],
+    ['5+3', '5+3'],
+    ['C2d6f3', '2d6f3'],
+  ]) {
+    assert.equal(critFormula(formula), expected)
+    // It has to deal the same damage as the engine's crits
+    assertDist(new DiceFormula(critFormula(formula)).frequencies(), new DiceFormula(formula, { isCritHit: true }).frequencies(), formula)
+  }
+  assert.throws(() => critFormula('2d'), /Invalid dice formula/)
+  assert.equal(critVersion({ damagef: '2d6', hitf: 'd20+5' }), '4d6')
+  for (const hitf of ['SAVE', 'SAVE HALF', '99']) assert.equal(critVersion({ damagef: '2d6', hitf }), null)
 })
 
 test('subtraction', () => {

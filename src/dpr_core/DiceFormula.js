@@ -135,6 +135,38 @@ function parseDice(term, { isCritHit, isAttackRoll, isSubtracted }) {
   }
 }
 
+// The formula that a damage formula turns into on a critical hit, like "4d6+4+1d8" for "2d6+4+C1d8".
+// Like dice are combined, except for crit-only dice, so that they stand out.
+export function critFormula(formula) {
+  new DiceFormula(formula) // throws an error if it isn't valid
+
+  const parts = new Map() // {term without its count: {sign, count, dice}}
+  const add = (sign, count, dice, critOnly = '') => {
+    const key = dice ? sign + critOnly + dice : parts.size
+    if (!parts.has(key)) parts.set(key, { sign, count: 0, dice })
+    parts.get(key).count += count
+  }
+  for (const { term, isSubtracted } of splitTerms(formula)) {
+    const sign = isSubtracted ? '-' : '+'
+    if (CONSTANT_TERM.test(term)) {
+      add(sign, Number(term), '')
+      continue
+    }
+    const [, critOnly, countText, mode = '', setSize = '', sides, options] = term.match(DICE_TERM)
+    const count = Number(countText || 1)
+    const isMaxed = options.includes('m')
+    const isDoubled = !critOnly && !isMaxed && !isSubtracted
+    const dice = size => `${mode}${size}d${sides}${options.replace('m', '')}`
+
+    if (setSize !== '') add(sign, count, dice(isDoubled ? 2 * setSize : setSize), critOnly)
+    else add(sign, isDoubled ? 2 * count : count, dice(''), critOnly)
+    if (isMaxed) add(sign, count * (setSize || 1) * sides, '')
+  }
+
+  const text = [...parts.values()].map(({ sign, count, dice }) => sign + (count === 1 && /^[ADE]/.test(dice) ? '' : count) + dice).join('')
+  return text.replace(/^\+/, '')
+}
+
 // What's wrong with a formula, or '' if it's valid
 export function formulaError(formula, options) {
   try {

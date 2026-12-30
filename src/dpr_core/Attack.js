@@ -1,8 +1,14 @@
-import { DiceFormula } from './DiceFormula.js'
+import { critFormula, DiceFormula } from './DiceFormula.js'
 import { addProbability, halveDist, scaleDist, superpositionDists } from './probabilityUtils.js'
 
 // Saving throws are assumed to fail half of the time
 const SAVE_FAIL_CHANCE = 0.5
+
+// What an attack's damage formula turns into on a critical hit, or null if the attack can't crit
+export function critVersion({ damagef, hitf }) {
+  const canCrit = !hitf.includes('SAVE') && new DiceFormula(hitf, { isAttackRoll: true }).d20() !== null
+  return canCrit ? critFormula(damagef) : null
+}
 
 export class Attack {
   // toHitf is a dice formula, "SAVE" (no damage on success) or "SAVE HALF" (half damage on success)
