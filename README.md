@@ -31,7 +31,7 @@ Let's analyze a character who attacks twice with a dagger, with +7 to hit and +3
 2. Click **+ Add Attack**. The attack appears as a card below the form.
 3. Click **Analyze** at the bottom of the panel.
 
-The charts fill in, and the list in the bottom right shows an average of **7.2** damage per round against AC 15.
+The charts fill in, and the bottom left chart shows an average of **7.2** damage per round against AC 15.
 
 To compare builds, change something and click **Analyze** again. Apart from their colors, the charts only update when you analyze.
 
@@ -150,13 +150,23 @@ With it off, natural 1s and 20s are treated like any other roll.
 | Panel | What it shows |
 |---|---|
 | **Top left: Damage Distribution** | The probability of each damage total against your Test AC. The bar at 0 is the chance of dealing no damage at all. |
-| **Bottom left: Average Damage per AC** | Your average damage against each AC, as a chart |
-| **Bottom right: Average Damage per AC** | The same averages as numbers, with your Test AC in color |
+| **Bottom left: Average Damage per AC** | Your average damage against each AC, with your Test AC highlighted. If there isn't room to write every average, hover over a point to see it. |
+| **Bottom right: What if…** | What happens when your attacks go a certain way |
 | **Top right: Damage Distributions** | A 3D view of the damage distribution at every AC in your range |
 
 You can hover over any chart to see its values. Probabilities are rounded to two decimal places, so a very unlikely result can show as 0.00%.
 
 Drag the 3D chart to rotate it and scroll to zoom. Each chart also has a toolbar in its top right corner, where you can download it as an image.
+
+To find the chance of a range of damage, fill in the boxes under the Damage Distribution. Leave one empty for no limit: from `86` to empty is the chance of dealing 86 or more.
+
+### What if…
+
+Pick whether each attack misses, hits or crits against your Test AC, or leave it on **Any**. The panel shows the chance of your picks happening and your average damage when they do. The Damage Distribution and its range boxes follow your picks too.
+
+Click **Roll** to play out one round at random. Attacks that you've picked an outcome for always go that way.
+
+When you pick a crit, you'll see the formula it rolls. With **Evaluate Crit/Fail** on, you can also hover over the damage formula on an attack card.
 
 ## Saving and importing builds
 
