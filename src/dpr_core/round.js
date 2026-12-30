@@ -41,3 +41,30 @@ export function whatIf(attacks, picks) {
   }
   return { probability, average, dist }
 }
+
+// Play out one round at random. Attacks with a pick always go that way.
+//   random returns a number from 0 up to 1, like Math.random
+// Returns {total, results: {attack id: {outcome, damage}}}
+export function sampleRound(attacks, picks = {}, random = Math.random) {
+  let total = 0
+  const results = {}
+  for (const attack of attacks) {
+    const outcome = pickedOutcome(attack, picks)
+      ?? pickRandom(attack.outcomes.map(outcome => [outcome, outcome.probability]), random)
+    const damage = pickRandom([...outcome.dist], random)
+    results[attack.id] = { outcome: outcome.id, damage }
+    total += damage
+  }
+  return { total, results }
+}
+
+// Choose from [value, probability] pairs
+function pickRandom(choices, random) {
+  const possible = choices.filter(([, probability]) => probability > 0)
+  let remaining = random() * possible.reduce((sum, [, probability]) => sum + probability, 0)
+  for (const [value, probability] of possible) {
+    remaining -= probability
+    if (remaining < 0) return value
+  }
+  return possible.at(-1)[0] // only reached because of rounding errors
+}

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { analyze, roundToTenth } from '../src/dpr_core/analyze.js'
-import { pickedOutcome, whatIf } from '../src/dpr_core/round.js'
+import { pickedOutcome, sampleRound, whatIf } from '../src/dpr_core/round.js'
 
 const near = (actual, expected, message) => assert.ok(Math.abs(actual - expected) < 1e-9, `${message}: ${actual} vs ${expected}`)
 const total = values => [...values].reduce((a, b) => a + b, 0)
@@ -72,4 +72,43 @@ test('ignores picks that are impossible', () => {
   assert.equal(pickedOutcome(attack, { 'Sure hit#1': 'miss' }), null)
   assert.equal(pickedOutcome(attack, { 'Sure hit#1': 'crit' }), null)
   assert.equal(whatIf([attack], { 'Sure hit#1': 'miss' }).average, 5)
+})
+
+// Repeatable random numbers (mulberry32)
+function seededRandom(seed) {
+  return () => {
+    seed = (seed + 0x6D2B79F5) | 0
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+test('sample rounds follow the real odds', () => {
+  const { round } = run()
+  const random = seededRandom(1)
+  const rolls = 100000
+  for (const picks of [{}, { 'Smite#1': 'crit', 'Fireball#1': 'success' }]) {
+    const { average, dist } = whatIf(round, picks)
+    let sum = 0
+    let hits = 0
+    for (let i = 0; i < rolls; i++) {
+      const { total: damage, results } = sampleRound(round, picks, random)
+      assert.ok(dist.get(damage) > 0, `${damage} is possible`)
+      assert.equal(total(Object.values(results).map(result => result.damage)), damage)
+      for (const [id, outcome] of Object.entries(picks)) assert.equal(results[id].outcome, outcome)
+      sum += damage
+      if (results['Dagger#1'].outcome === 'hit') hits++
+    }
+    assert.ok(Math.abs(sum / rolls - average) < 0.5, `average: ${sum / rolls} vs ${average}`)
+    assert.ok(Math.abs(hits / rolls - 0.35) < 0.01, `hits: ${hits / rolls}`)
+  }
+})
+
+test('sample rounds work at the ends of the random range', () => {
+  const { round } = run()
+  assert.equal(sampleRound(round, {}, () => 0).results['Smite#1'].outcome, 'miss')
+  assert.equal(sampleRound(round, {}, () => 1 - 1e-16).results['Smite#1'].outcome, 'crit')
+  const sureHit = run({ attacks: [{ name: 'Sure hit', damagef: '5', hitf: '99', times: 1 }] }).round
+  assert.deepEqual(sampleRound(sureHit, {}, () => 0), { total: 5, results: { 'Sure hit#1': { outcome: 'hit', damage: 5 } } })
 })

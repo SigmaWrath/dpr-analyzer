@@ -143,6 +143,11 @@
   overflow-y: auto;
 }
 
+.what-if .ant-segmented .ant-segmented-item .ant-segmented-item-label {
+  padding: 0 3px;
+  font-size: 13px;
+}
+
 .what-if .is-picked .ant-segmented-item-selected,
 .what-if .is-picked .ant-segmented-thumb {
   background-color: #1668dc;
@@ -164,6 +169,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.what-if-rolled {
+  flex: none;
 }
 
 .what-if-chance {

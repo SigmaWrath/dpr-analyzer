@@ -8,7 +8,7 @@ import { DEFAULT_GRAPH_COLOR, partnerColor } from './colors.js';
 import { critVersion } from './dpr_core/Attack.js';
 import { analyze, roundToTenth } from './dpr_core/analyze.js';
 import { formulaError } from './dpr_core/DiceFormula.js';
-import { pickedOutcome, whatIf } from './dpr_core/round.js';
+import { pickedOutcome, sampleRound, whatIf } from './dpr_core/round.js';
 import { parseState, saveFileName, serializeState } from './saveFile.js';
 import Plotly from './plotly.js';
 
@@ -50,14 +50,6 @@ import { CSS } from "@dnd-kit/utilities";
    Ask for opinions:
       1. Confirmation Modal for removing attack cards? (or for editing cards)
       2. Perhaps: an ability to let you zoom into the graphs, or temporarily make them full screen.
-
-   v1.5:
-      1. Sample round (run one sim).
-      2. Take integral on the damage distribution graph (boxes for the range, not taking space from the graph).
-      3. Cross-sections: pick miss/hit/crit (or any) for each attack, and see the probability of each path.
-      4. See the crit version of a damage formula.
-      5. Average Damage per AC: change to line graph, with a clear point at each AC? Or eliminate only one of
-          bar graph or text readout.
 
    v2:
       1. Riders: a way to analyze 1/round things. Find total chance of hit per round??
@@ -1109,7 +1101,7 @@ function DamageRange({ distribution }) {
   )
 }
 
-function CrossSectionGraph({ lastTestAC, graphColor, crossSection, isWhatIf }) {
+function CrossSectionGraph({ lastTestAC, graphColor, crossSection, isWhatIf, rolledDamage }) {
   const crossRef = useRef(null);
 
   useEffect(() => {
@@ -1153,6 +1145,26 @@ function CrossSectionGraph({ lastTestAC, graphColor, crossSection, isWhatIf }) {
     'marker.line.color': graphColor
   }), [graphColor]);
 
+  // Mark the damage of a sample round
+  useEffect(() => {
+    const mark = rolledDamage == null ? { shapes: [], annotations: [] } : {
+      shapes: [{
+        type: "line",
+        x0: rolledDamage, x1: rolledDamage,
+        y0: 0, y1: 1, yref: "paper",
+        line: { color: "white", width: 2, dash: "dot" }
+      }],
+      annotations: [{
+        text: `Rolled ${rolledDamage}`,
+        x: rolledDamage,
+        y: 1, yref: "paper", yanchor: "bottom",
+        showarrow: false
+      }]
+    }
+    const frame = requestAnimationFrame(() => Plotly.relayout(crossRef.current, mark))
+    return () => cancelAnimationFrame(frame)
+  }, [crossSection, rolledDamage]);
+
   return <div ref={crossRef} className="cross-section-graph" />
 }
 
@@ -1160,7 +1172,7 @@ const OUTCOME_LABELS = { miss: 'Miss', hit: 'Hit', crit: 'Crit', fail: 'Fail', s
 const MAX_WHAT_IF_ROWS = 50
 
 // Lets you pick how each attack goes, to see how likely that is and how much damage the round deals
-function WhatIfPanel({ ac, round, picks, onPicksChange, scenario }) {
+function WhatIfPanel({ ac, round, picks, onPicksChange, scenario, distribution, sample, onRoll }) {
   if (round.length == 0) {
     return (
       <div className="what-if">
@@ -1171,19 +1183,30 @@ function WhatIfPanel({ ac, round, picks, onPicksChange, scenario }) {
   }
 
   const { probability, average } = scenario ?? whatIf(round, picks)
+  const chanceOfLess = sample && Object.entries(distribution)
+    .reduce((sum, [damage, prob]) => Number(damage) < sample.total ? sum + prob : sum, 0)
 
   return (
     <div className="what-if">
       <Flex align="center" justify="space-between">
         <Title level={4} className="what-if-title">What if… <span className="what-if-ac">AC {ac}</span></Title>
-        <Button size="small" type="text" disabled={scenario == null} onClick={() => onPicksChange({})}>Reset</Button>
+        <Space size="small">
+          <Button size="small" type="text" disabled={scenario == null} onClick={() => onPicksChange({})}>Reset</Button>
+          <Tooltip title="Play out one round at random">
+            <Button size="small" type="primary" onClick={onRoll}>Roll</Button>
+          </Tooltip>
+        </Space>
       </Flex>
       <div className="what-if-attacks">
         {round.slice(0, MAX_WHAT_IF_ROWS).map(attack => {
           const picked = pickedOutcome(attack, picks)
+          const rolled = sample?.results[attack.id]
           return (
             <div key={attack.id} className="what-if-attack">
-              <div className="what-if-name" title={attack.name}>{attack.name}</div>
+              <Flex justify="space-between" gap={12}>
+                <div className="what-if-name" title={attack.name}>{attack.name}</div>
+                {rolled && <b className="what-if-rolled">{OUTCOME_LABELS[rolled.outcome]}, {rolled.damage}</b>}
+              </Flex>
               <Segmented
                 block
                 size="small"
@@ -1210,6 +1233,7 @@ function WhatIfPanel({ ac, round, picks, onPicksChange, scenario }) {
       <div className="what-if-results">
         <span>Chance of this: <b>{formatPercent(probability)}</b></span>
         <span>Average damage: <b>{roundToTenth(average)}</b></span>
+        {sample && <span>Rolled <b>{sample.total}</b>, better than <b>{formatPercent(chanceOfLess)}</b> of rounds</span>}
       </div>
     </div>
   )
@@ -1405,6 +1429,10 @@ function App() {
   const [round, setRound] = useState([]) // every attack at the Test AC
   const [picks, setPicks] = useState({}) // {attack id: outcome} from the What if panel
 
+  // A sample round only makes sense for the results that it was rolled from
+  const [lastSample, setLastSample] = useState(null)
+  const sample = lastSample?.round === round && lastSample.picks === picks ? lastSample : null
+
   // What the Damage Distribution shows. Without any picks, that's the whole build.
   const scenario = useMemo(
     () => round.some(attack => pickedOutcome(attack, picks)) ? whatIf(round, picks) : null,
@@ -1546,7 +1574,8 @@ function App() {
               lastTestAC={lastTestAC}
               graphColor={graphColor}
               crossSection={shownDistribution}
-              isWhatIf={scenario != null}/>
+              isWhatIf={scenario != null}
+              rolledDamage={sample?.total}/>
             <DamageRange distribution={shownDistribution} />
           </div>
           <div class="item2">
@@ -1638,6 +1667,9 @@ function App() {
               picks={picks}
               onPicksChange={setPicks}
               scenario={scenario}
+              distribution={shownDistribution}
+              sample={sample}
+              onRoll={() => setLastSample({ round, picks, ...sampleRound(round, picks) })}
             />
           </div> 
         </div>
