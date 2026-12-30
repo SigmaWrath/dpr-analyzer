@@ -67,6 +67,28 @@ export class Attack {
     return result
   }
 
+  // Each way the attack can go against a given AC. The average and distribution are the damage when that happens.
+  outcomes(ac) {
+    const onHit = { average: this.damageAvgOnHit, dist: this.damageDistOnHit }
+    const noDamage = { average: 0, dist: new Map([[0, 1]]) }
+    if (this.isSave) {
+      const onSave = this.isHalfOnSave ? { average: onHit.average / 2, dist: halveDist(onHit.dist) } : noDamage
+      return [
+        { id: 'fail', probability: SAVE_FAIL_CHANCE, ...onHit },
+        { id: 'success', probability: 1 - SAVE_FAIL_CHANCE, ...onSave },
+      ]
+    }
+    const hitProb = this.probToHit(ac)
+    const critProb = this.probToCrit(ac)
+    const outcomes = [
+      { id: 'miss', probability: 1 - hitProb - critProb, ...noDamage },
+      { id: 'hit', probability: hitProb, ...onHit },
+    ]
+    if (this.critDist) outcomes.push({ id: 'crit', probability: critProb, average: this.critAvg, dist: this.critDist })
+    // Rounding errors can leave a tiny chance of something impossible
+    return outcomes.map(outcome => outcome.probability < 1e-12 ? { ...outcome, probability: 0 } : outcome)
+  }
+
   // Average damage against a given AC
   damageAvg(ac) {
     const hitProb = this.probToHit(ac)

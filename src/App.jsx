@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, forwardRef } from 'react'
+import { useState, useEffect, useMemo, useRef, forwardRef } from 'react'
 import { Input, Space, Switch, ConfigProvider, theme, Button, Card, Flex, FloatButton,
             Tooltip, Typography, ColorPicker, Checkbox, Segmented, Select, /* Tour, */ message} from "antd";
 import { CheckOutlined, /* CompassOutlined, */ DeleteOutlined, EditOutlined, EllipsisOutlined, ImportOutlined, MenuOutlined, MinusOutlined, PlusOutlined, QuestionCircleOutlined, SaveOutlined } from '@ant-design/icons';
@@ -6,8 +6,9 @@ import './App.css'
 const {Title, Text} = Typography
 import { DEFAULT_GRAPH_COLOR, partnerColor } from './colors.js';
 import { critVersion } from './dpr_core/Attack.js';
-import { analyze } from './dpr_core/analyze.js';
+import { analyze, roundToTenth } from './dpr_core/analyze.js';
 import { formulaError } from './dpr_core/DiceFormula.js';
+import { pickedOutcome, whatIf } from './dpr_core/round.js';
 import { parseState, saveFileName, serializeState } from './saveFile.js';
 import Plotly from './plotly.js';
 
@@ -1108,7 +1109,7 @@ function DamageRange({ distribution }) {
   )
 }
 
-function CrossSectionGraph({ lastTestAC, graphColor, crossSection }) {
+function CrossSectionGraph({ lastTestAC, graphColor, crossSection, isWhatIf }) {
   const crossRef = useRef(null);
 
   useEffect(() => {
@@ -1127,7 +1128,7 @@ function CrossSectionGraph({ lastTestAC, graphColor, crossSection }) {
     };
 
     const layout = {
-      title: {text : "Damage Distribution for AC " + lastTestAC, yanchor: "center", y: 0.96, pad: { t: 5 }},
+      title: {text : `Damage Distribution for AC ${lastTestAC}${isWhatIf ? " (What if)" : ""}`, yanchor: "center", y: 0.96, pad: { t: 5 }},
       plot_bgcolor : "#141414",
       paper_bgcolor : "#141414",
       font: CHART_FONT,
@@ -1153,6 +1154,65 @@ function CrossSectionGraph({ lastTestAC, graphColor, crossSection }) {
   }), [graphColor]);
 
   return <div ref={crossRef} className="cross-section-graph" />
+}
+
+const OUTCOME_LABELS = { miss: 'Miss', hit: 'Hit', crit: 'Crit', fail: 'Fail', success: 'Success' }
+const MAX_WHAT_IF_ROWS = 50
+
+// Lets you pick how each attack goes, to see how likely that is and how much damage the round deals
+function WhatIfPanel({ ac, round, picks, onPicksChange, scenario }) {
+  if (round.length == 0) {
+    return (
+      <div className="what-if">
+        <Title level={4} className="what-if-title">What if…</Title>
+        <p className="what-if-hint">Analyze a build to see what happens when each attack misses, hits or crits.</p>
+      </div>
+    )
+  }
+
+  const { probability, average } = scenario ?? whatIf(round, picks)
+
+  return (
+    <div className="what-if">
+      <Flex align="center" justify="space-between">
+        <Title level={4} className="what-if-title">What if… <span className="what-if-ac">AC {ac}</span></Title>
+        <Button size="small" type="text" disabled={scenario == null} onClick={() => onPicksChange({})}>Reset</Button>
+      </Flex>
+      <div className="what-if-attacks">
+        {round.slice(0, MAX_WHAT_IF_ROWS).map(attack => {
+          const picked = pickedOutcome(attack, picks)
+          return (
+            <div key={attack.id} className="what-if-attack">
+              <div className="what-if-name" title={attack.name}>{attack.name}</div>
+              <Segmented
+                block
+                size="small"
+                className={picked && 'is-picked'}
+                aria-label={attack.name}
+                value={picked?.id ?? 'any'}
+                onChange={id => onPicksChange({ ...picks, [attack.id]: id })}
+                options={[
+                  { value: 'any', label: 'Any' },
+                  ...attack.outcomes.map(({ id, probability }) => ({
+                    value: id,
+                    label: <>{OUTCOME_LABELS[id]} <span className="what-if-chance">{formatPercent(probability)}</span></>,
+                    disabled: probability == 0
+                  }))
+                ]}
+              />
+              {picked?.id == 'crit' && <div className="what-if-formula">{breakable(attack.critDamage)}</div>}
+            </div>
+          )
+        })}
+        {round.length > MAX_WHAT_IF_ROWS &&
+          <p className="what-if-hint">The other {round.length - MAX_WHAT_IF_ROWS} attacks can go any way.</p>}
+      </div>
+      <div className="what-if-results">
+        <span>Chance of this: <b>{formatPercent(probability)}</b></span>
+        <span>Average damage: <b>{roundToTenth(average)}</b></span>
+      </div>
+    </div>
+  )
 }
 
 const MIN_3D_RECOLOR_INTERVAL = 100 // milliseconds
@@ -1342,6 +1402,18 @@ function App() {
   const [resultAvgs, setResultAvgs] = useState([])
   const [crossSection, setCrossSection] = useState([])
   const [threeD, setThreeD] = useState(null)
+  const [round, setRound] = useState([]) // every attack at the Test AC
+  const [picks, setPicks] = useState({}) // {attack id: outcome} from the What if panel
+
+  // What the Damage Distribution shows. Without any picks, that's the whole build.
+  const scenario = useMemo(
+    () => round.some(attack => pickedOutcome(attack, picks)) ? whatIf(round, picks) : null,
+    [round, picks]
+  )
+  const shownDistribution = useMemo(
+    () => scenario ? Object.fromEntries(scenario.dist) : crossSection,
+    [scenario, crossSection]
+  )
 
   const [minAC, setMinAC] = useState('10')
   const [maxAC, setMaxAC] = useState('25')
@@ -1383,6 +1455,7 @@ function App() {
       setResultAvgs(result.averages)
       setCrossSection(result.crossSection)
       setThreeD(result.threeD)
+      setRound(result.round)
     } catch (err) {
       console.error('Error:', err);
       messageApi.error("Something went wrong, so the build couldn't be analyzed")
@@ -1445,6 +1518,7 @@ function App() {
     setSwitchState(state.input.isSave)
     setSaveOption(state.input.saveType)
     setNumValue(state.input.times)
+    setPicks({})
     messageApi.success(`Imported "${state.title}"`)
 
     if (canAnalyze(state.attacks, state.acs)) {
@@ -1454,6 +1528,7 @@ function App() {
       setResultAvgs([])
       setCrossSection([])
       setThreeD(null)
+      setRound([])
     }
   }
 
@@ -1470,8 +1545,9 @@ function App() {
             <CrossSectionGraph 
               lastTestAC={lastTestAC}
               graphColor={graphColor}
-              crossSection={crossSection}/>
-            <DamageRange distribution={crossSection} />
+              crossSection={shownDistribution}
+              isWhatIf={scenario != null}/>
+            <DamageRange distribution={shownDistribution} />
           </div>
           <div class="item2">
             <ThreeDGraph 
@@ -1556,6 +1632,13 @@ function App() {
               lastTestAC={lastTestAC}/>
           </div>
           <div class="item5">
+            <WhatIfPanel
+              ac={lastTestAC}
+              round={round}
+              picks={picks}
+              onPicksChange={setPicks}
+              scenario={scenario}
+            />
           </div> 
         </div>
         {/* Guided tour

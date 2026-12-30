@@ -107,9 +107,80 @@
 
 .item5 {
   border-radius: 10px;
-  overflow-y: scroll;
-  overflow-x: hidden;
-  padding-left: 10px;
+  overflow: hidden;
+}
+
+.what-if {
+  height: 100%;
+  box-sizing: border-box;
+  padding: 16px 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+  font-size: 14px;
+}
+
+.what-if .what-if-title {
+  margin: 0;
+}
+
+.what-if-ac {
+  margin-left: 6px;
+  font-size: 14px;
+  font-weight: 400;
+  color: #a6a6a6;
+}
+
+.what-if-hint {
+  margin: 0;
+  color: #a6a6a6;
+}
+
+.what-if-attacks {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.what-if .is-picked .ant-segmented-item-selected,
+.what-if .is-picked .ant-segmented-thumb {
+  background-color: #1668dc;
+}
+
+/* Lets the last attack scroll out from under the menu button */
+.what-if-attacks::after {
+  content: "";
+  display: block;
+  height: 24px;
+}
+
+.what-if-attack {
+  margin-bottom: 12px;
+}
+
+.what-if-name {
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.what-if-chance {
+  opacity: 0.65;
+}
+
+.what-if-formula {
+  margin-top: 4px;
+  color: #a6a6a6;
+}
+
+/* Leaves room for the menu button in the corner */
+.what-if-results {
+  padding-right: 56px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 20px;
 }
 
 .flex-container {

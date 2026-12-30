@@ -1,0 +1,75 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { analyze, roundToTenth } from '../src/dpr_core/analyze.js'
+import { pickedOutcome, whatIf } from '../src/dpr_core/round.js'
+
+const near = (actual, expected, message) => assert.ok(Math.abs(actual - expected) < 1e-9, `${message}: ${actual} vs ${expected}`)
+const total = values => [...values].reduce((a, b) => a + b, 0)
+
+const attacks = [
+  { name: 'Smite', damagef: '1d8+7+3d8+4d8+Cd8', hitf: 'Ad20c10%+14', times: 1 },
+  { name: 'Dagger', damagef: '1d4+3', hitf: 'd20+7', times: 2 },
+  { name: 'Fireball', damagef: '8d6', hitf: 'SAVE HALF', times: 1 },
+]
+const run = (options = {}) => analyze({ title: '', attacks, acs: { min: 10, max: 25, test: 20 }, isCritFail: true, ...options })
+
+test('lists every attack', () => {
+  const { round } = run()
+  assert.deepEqual(round.map(({ name }) => name), ['Smite', 'Dagger (1 of 2)', 'Dagger (2 of 2)', 'Fireball'])
+  assert.equal(new Set(round.map(({ id }) => id)).size, 4)
+  assert.deepEqual(round.map(({ outcomes }) => outcomes.map(({ id }) => id).join()), ['miss,hit,crit', 'miss,hit,crit', 'miss,hit,crit', 'fail,success'])
+  assert.equal(round[0].critDamage, '16d8+7+1d8')
+  assert.equal(round[3].critDamage, null)
+  for (const { outcomes, name } of round) near(total(outcomes.map(({ probability }) => probability)), 1, name)
+
+  assert.deepEqual(run({ isCritFail: false }).round[0].outcomes.map(({ id }) => id), ['miss', 'hit'])
+})
+
+test('no picks is the same as the whole build', () => {
+  const { round, crossSection, averages } = run()
+  const { probability, average, dist } = whatIf(round, {})
+  assert.equal(probability, 1)
+  assert.equal(roundToTenth(average), averages[20])
+  for (const [damage, prob] of Object.entries(crossSection)) near(dist.get(Number(damage)), prob, damage)
+})
+
+test('every combination of outcomes adds up to the whole build', () => {
+  const { round, crossSection } = run()
+  let combinations = [{}]
+  for (const { id, outcomes } of round) {
+    combinations = combinations.flatMap(picks => outcomes.map(outcome => ({ ...picks, [id]: outcome.id })))
+  }
+  assert.equal(combinations.length, 54)
+
+  const sum = new Map()
+  let chance = 0
+  for (const picks of combinations) {
+    const { probability, dist } = whatIf(round, picks)
+    near(total(dist.values()), 1, 'each distribution adds up to 1')
+    chance += probability
+    for (const [damage, prob] of dist) sum.set(damage, (sum.get(damage) ?? 0) + prob * probability)
+  }
+  near(chance, 1, 'all chances')
+  for (const [damage, prob] of Object.entries(crossSection)) near(sum.get(Number(damage)), prob, damage)
+})
+
+test('picking outcomes', () => {
+  const { round } = run()
+  const crit = whatIf(round, { 'Smite#1': 'crit', 'Dagger#1': 'miss', 'Dagger#2': 'miss', 'Fireball#1': 'success' })
+  near(crit.probability, 0.19 * 0.6 * 0.6 * 0.5, 'chance') // daggers need a 13 to hit
+  near(crit.average, 83.5 + 14, 'average')
+  assert.equal(Math.min(...crit.dist.keys()), 17 + 7 + 4)
+
+  // Attacks without a pick can still go any way
+  const any = whatIf(round, { 'Smite#1': 'crit' })
+  near(any.probability, 0.19, 'chance')
+  near(any.average, 83.5 + 2 * (0.35 * 5.5 + 0.05 * 8) + 21, 'average')
+})
+
+test('ignores picks that are impossible', () => {
+  const [attack] = run({ attacks: [{ name: 'Sure hit', damagef: '5', hitf: '99', times: 1 }] }).round
+  assert.deepEqual(attack.outcomes.map(({ probability }) => probability), [0, 1])
+  assert.equal(pickedOutcome(attack, { 'Sure hit#1': 'miss' }), null)
+  assert.equal(pickedOutcome(attack, { 'Sure hit#1': 'crit' }), null)
+  assert.equal(whatIf([attack], { 'Sure hit#1': 'miss' }).average, 5)
+})
