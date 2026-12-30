@@ -64,6 +64,28 @@
   overflow: hidden; /* scroll, but how to limit amount of bottom space that shows up?*/
 }
 
+/* The graph fills whatever the damage range doesn't use */
+.cross-section-graph {
+  height: calc(100% - 40px);
+}
+
+.damage-range {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #a6a6a6;
+}
+
+.damage-range-result {
+  min-width: 52px;
+  text-align: left;
+  font-weight: 600;
+  color: #ffffff;
+}
+
 .item2 {
   border-radius: 10px;
   overflow: hidden;

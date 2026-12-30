@@ -1051,6 +1051,49 @@ function AveragesGraph({ graphColor, resultAvgs, lastTestAC }) {
 
 const PERCENT_TICKS = "~%" // percentages without trailing zeros, such as 0.5% and 2%
 
+// Format a probability to one decimal place, without rounding unlikely results to 0% or likely ones to 100%
+function formatPercent(probability) {
+  const percent = Math.round(probability * 1000) / 10
+  if (percent == 0 && probability > 1e-12) return '<0.1%'
+  if (percent == 100 && probability < 1 - 1e-9) return '>99.9%'
+  return `${percent}%`
+}
+
+// Finds the chance of dealing damage within a range. An empty box means no limit on that end.
+function DamageRange({ distribution }) {
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const isBackwards = from != '' && to != '' && Number(from) > Number(to)
+
+  const probability = Object.entries(distribution)
+    .filter(([damage]) => (from == '' || Number(damage) >= Number(from)) && (to == '' || Number(damage) <= Number(to)))
+    .reduce((sum, [, prob]) => sum + prob, 0)
+  const hasResult = Object.keys(distribution).length > 0 && !isBackwards
+
+  const box = (label, value, onChange) => (
+    <Input
+      size="small"
+      aria-label={label}
+      placeholder="any"
+      maxLength={6}
+      status={isBackwards && 'error'}
+      style={{ width: 58, textAlign: 'center' }}
+      value={value}
+      onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
+    />
+  )
+
+  return (
+    <div className="damage-range">
+      <span>Damage from</span>
+      {box('Lowest damage', from, setFrom)}
+      <span>to</span>
+      {box('Highest damage', to, setTo)}
+      <span className="damage-range-result">{hasResult ? formatPercent(probability) : '–'}</span>
+    </div>
+  )
+}
+
 function CrossSectionGraph({ lastTestAC, graphColor, crossSection }) {
   const crossRef = useRef(null);
 
@@ -1082,7 +1125,7 @@ function CrossSectionGraph({ lastTestAC, graphColor, crossSection }) {
         ...(probabilities.length == 0 && { range: [0, 1] })
       },
       autosize : true,
-      margin: { l: 45, r: 25, t: 50, b: 130 }
+      margin: { l: 45, r: 25, t: 50, b: 50 }
     };
 
     const config = { responsive: true, displaylogo: false };
@@ -1095,7 +1138,7 @@ function CrossSectionGraph({ lastTestAC, graphColor, crossSection }) {
     'marker.line.color': graphColor
   }), [graphColor]);
 
-  return <div ref={crossRef}  />
+  return <div ref={crossRef} className="cross-section-graph" />
 }
 
 const MIN_3D_RECOLOR_INTERVAL = 100 // milliseconds
@@ -1414,6 +1457,7 @@ function App() {
               lastTestAC={lastTestAC}
               graphColor={graphColor}
               crossSection={crossSection}/>
+            <DamageRange distribution={crossSection} />
           </div>
           <div class="item2">
             <ThreeDGraph 
