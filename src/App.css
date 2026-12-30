@@ -78,7 +78,7 @@
 }
 
 .item4 {
-  overflow: scroll;
+  overflow: hidden;
   border-radius: 10px;
   padding-left: 10px;
 }

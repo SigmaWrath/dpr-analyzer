@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, forwardRef } from 'react'
 import { Input, Space, Switch, ConfigProvider, theme, Button, Card, Flex, FloatButton,
-            Tooltip, Typography, ColorPicker, Checkbox, Col, Row, Segmented, Select, /* Tour, */ message} from "antd";
+            Tooltip, Typography, ColorPicker, Checkbox, Segmented, Select, /* Tour, */ message} from "antd";
 import { CheckOutlined, /* CompassOutlined, */ DeleteOutlined, EditOutlined, EllipsisOutlined, ImportOutlined, MenuOutlined, MinusOutlined, PlusOutlined, QuestionCircleOutlined, SaveOutlined } from '@ant-design/icons';
 import './App.css'
 const {Title, Text} = Typography
@@ -51,9 +51,10 @@ import { CSS } from "@dnd-kit/utilities";
 
    v1.5:
       1. Sample round (run one sim).
-      2. Take integral on the damage distribution graph (by zooming in to selection).
-      3. Cross-sections? (miss/hit/crit for each attack)
-      4. Average Damage per AC: change to line graph, with a clear point at each AC? Or eliminate only one of
+      2. Take integral on the damage distribution graph (boxes for the range, not taking space from the graph).
+      3. Cross-sections: pick miss/hit/crit (or any) for each attack, and see the probability of each path.
+      4. See the crit version of a damage formula.
+      5. Average Damage per AC: change to line graph, with a clear point at each AC? Or eliminate only one of
           bar graph or text readout.
 
    v2:
@@ -948,71 +949,19 @@ function AnalyzerConfiguration({
   )
 }
 
-function AverageLine({ 
-  lastTestAC, 
-  graphColor, 
-  lineCore 
-}) {
-  const ac = lineCore[0]
-  const damage = lineCore[1]
-
-  return (
-    <div>
-      <Text style={{fontSize: '22px'}}>
-        { ac==Number(lastTestAC) 
-            ? <div><span className='formula-label'>AC {ac}: </span> <span style={{color: graphColor}}> {damage} </span></div> 
-            : <div><span className='formula-label'>AC {ac}: </span> {damage}</div> }
-      </Text>
-    </div>
-  )
-}
-
-function AveragesDisplay({
-  lastTestAC,
-  graphColor,
-  resultAvgs
-}) {
-
-  const avgs = Object.entries(resultAvgs)
-  
-  const column1 = []
-  for (let i=0; i<Math.ceil(avgs.length/2); i++) {
-    column1.push(
-      <AverageLine 
-        lastTestAC={lastTestAC}
-        graphColor={graphColor}
-        lineCore={avgs[i]}
-      />
-    )
-  }
-
-  const column2 = []
-  for (let i=Math.ceil(avgs.length/2); i<avgs.length; i++) {
-    column2.push(
-      <AverageLine
-        lastTestAC={lastTestAC}
-        graphColor={graphColor}
-        lineCore={avgs[i]}
-      />
-    )
-  }
-
-  return (
-    <div>
-      <Row gutter={24} style={{marginLeft: 0}}>
-        <Col span={11}>
-          {column1}
-        </Col>
-        <Col span={11}>
-          {column2}
-        </Col>
-      </Row>
-    </div>
-  )
-}
-
 const CHART_FONT = { color: "white", family: "system-ui, Avenir, Helvetica, Arial, sans-serif" } // same fonts as index.css
 const MAX_AC_TICKS = 20
+
+// The width of an element, kept up to date when it's resized
+function useWidth(ref) {
+  const [width, setWidth] = useState(0)
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width))
+    observer.observe(ref.current)
+    return () => observer.disconnect()
+  }, [ref])
+  return width
+}
 
 // Runs on the next frame, so that dragging in the color picker redraws at most once per frame
 function restyleOnNextFrame(plotRef, style) {
@@ -1020,20 +969,48 @@ function restyleOnNextFrame(plotRef, style) {
   return () => cancelAnimationFrame(frame)
 }
 
-function AveragesGraph({ graphColor, resultAvgs }) {
+const AVERAGE_LABEL_SIZE = 10
+
+// Roughly how wide an average is when it's written on the graph
+function textWidth(number) {
+  const text = String(number)
+  return AVERAGE_LABEL_SIZE * (text.includes('.') ? 0.57 * (text.length - 1) + 0.28 : 0.57 * text.length)
+}
+
+// Average damage against each AC, with the Test AC highlighted
+function AveragesGraph({ graphColor, resultAvgs, lastTestAC }) {
   const plotRef = useRef(null);
+  const width = useWidth(plotRef)
+
+  const acs = Object.keys(resultAvgs).map(Number)
+  const averages = Object.values(resultAvgs)
+  const isTestAC = acs.map(ac => ac == Number(lastTestAC))
+
+  // Write as many averages above their points as there's room for, always including the Test AC
+  const labelWidth = Math.max(...averages.map(textWidth)) + 3
+  const pointSpacing = (width - 70) / acs.length
+  const labelEvery = Math.max(Math.ceil(labelWidth / pointSpacing), 1)
 
   useEffect(() => {
-    const acValues = Object.keys(resultAvgs); //
-    const avgDamage = Object.values(resultAvgs); //
+    const top = Math.max(...averages, 0) * 1.12 || 1 // leaves room for the highest label
+    const drop = i => (averages[Math.max(i - 1, 0)] - averages[Math.min(i + 1, averages.length - 1)]) / top
 
     const trace = {
-      x: acValues,
-      y: avgDamage,
-      type: "bar",
+      x: acs,
+      y: averages,
+      type: "scatter",
+      mode: "lines+markers+text",
+      text: averages.map((avg, i) => (i - isTestAC.indexOf(true)) % labelEvery != 0 ? '' : isTestAC[i] ? `<b>${avg}</b>` : String(avg)),
+      textposition: averages.map((_, i) => drop(i) > 0.09 ? "top right" : "top center"), // keeps labels off steep lines
+      textfont: { size: AVERAGE_LABEL_SIZE },
+      cliponaxis: false,
+      hovertemplate: "AC: %{x}<br>Average damage: %{y}<extra></extra>",
+      line: { color: graphColor, width: 2 },
       marker: {
         color: graphColor,
-        line: { width: 1.5, color: "transparent" }
+        opacity: 1,
+        size: isTestAC.map(isTest => isTest ? 13 : 8),
+        line: { color: "white", width: isTestAC.map(isTest => isTest ? 2 : 0) }
       }
     };
 
@@ -1044,22 +1021,31 @@ function AveragesGraph({ graphColor, resultAvgs }) {
       font: CHART_FONT,
       xaxis: {
         title : {text : "AC", standoff : 8},
+        zeroline: false,
+        ...(acs.length > 0 && { range: [acs[0] - 0.5, acs.at(-1) + 0.5] }),
         // Label every AC, unless there are too many to fit
-        ...(acValues.length <= MAX_AC_TICKS ? { tickmode: "linear" } : { tickangle: 0 })
+        ...(acs.length <= MAX_AC_TICKS ? { tickmode: "linear" } : { tickangle: 0 })
       },
-      yaxis: { title : {text : "Average Damage", standoff : 10}, automargin: true },
+      yaxis: {
+        title : {text : "Average Damage", standoff : 10},
+        automargin: true,
+        range: [0, top]
+      },
       autosize : true,
-      margin: { l: 45, r: 25, t: 50, b: 130 }
+      margin: { l: 45, r: 25, t: 50, b: 50 }
     };
 
     const config = { responsive: true, displaylogo: false };
 
     Plotly.newPlot(plotRef.current, [trace], layout, config);
-  }, [resultAvgs]);
+  }, [resultAvgs, lastTestAC, labelEvery]);
 
-  useEffect(() => restyleOnNextFrame(plotRef, { 'marker.color': graphColor }), [graphColor]);
+  useEffect(() => restyleOnNextFrame(plotRef, {
+    'line.color': graphColor,
+    'marker.color': graphColor
+  }), [graphColor]);
 
-  return <div ref={plotRef}  />
+  return <div ref={plotRef} style={{ height: "100%" }} />
 
 }
 
@@ -1507,14 +1493,10 @@ function App() {
           <div class="item4">
             <AveragesGraph 
               graphColor={graphColor}
-              resultAvgs={resultAvgs}/>
+              resultAvgs={resultAvgs}
+              lastTestAC={lastTestAC}/>
           </div>
           <div class="item5">
-            <Title level={4} style={{color: '#5f5f5f'}}>Average Damage per AC</Title>
-            <AveragesDisplay
-              lastTestAC={lastTestAC}
-              graphColor={graphColor}
-              resultAvgs={resultAvgs}/>
           </div> 
         </div>
         {/* Guided tour
