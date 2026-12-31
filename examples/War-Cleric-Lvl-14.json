@@ -1,0 +1,41 @@
+{
+  "app": "dpr-analyzer",
+  "version": 1,
+  "title": "War Cleric Lvl 14",
+  "attacks": [
+    {
+      "name": "Warhammer + Divine Strike",
+      "damagef": "1d8+5+2d8",
+      "hitf": "d20+10",
+      "times": 1
+    },
+    {
+      "name": "Warhammer (War Priest)",
+      "damagef": "1d8+5",
+      "hitf": "d20+10",
+      "times": 1
+    },
+    {
+      "name": "Spirit Guardians (7th level)",
+      "damagef": "7d8",
+      "hitf": "SAVE HALF",
+      "times": 1
+    }
+  ],
+  "acs": {
+    "min": "10",
+    "max": "25",
+    "test": "18"
+  },
+  "graphColor": "#58b0d0",
+  "lowColor": "#d0ffff",
+  "isCritFail": true,
+  "input": {
+    "name": "",
+    "damage": "",
+    "attackRoll": "",
+    "isSave": false,
+    "saveType": "SAVE",
+    "times": ""
+  }
+}

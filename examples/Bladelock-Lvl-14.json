@@ -1,0 +1,35 @@
+{
+  "app": "dpr-analyzer",
+  "version": 1,
+  "title": "Bladelock Lvl 14",
+  "attacks": [
+    {
+      "name": "Greatsword GWF+GWM, Hex, Lifedrinker, Eldritch Smite 5, Divine Smite 5, Radiant Soul",
+      "damagef": "2d6f3+5+5+1d6+1d6+6d8+6d8+5",
+      "hitf": "d20+10",
+      "times": 1
+    },
+    {
+      "name": "Greatsword GWF+GWM, Hex",
+      "damagef": "2d6f3+5+5+1d6",
+      "hitf": "d20+10",
+      "times": 2
+    }
+  ],
+  "acs": {
+    "min": "10",
+    "max": "25",
+    "test": "18"
+  },
+  "graphColor": "#d9363e",
+  "lowColor": null,
+  "isCritFail": true,
+  "input": {
+    "name": "",
+    "damage": "",
+    "attackRoll": "",
+    "isSave": false,
+    "saveType": "SAVE",
+    "times": ""
+  }
+}

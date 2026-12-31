@@ -178,6 +178,8 @@ Builds aren't saved automatically, so **reloading or closing the page clears the
 
 You can also send a save file to someone else so they can import your build.
 
+To try a finished build, download one from the [examples folder](examples) and import it.
+
 ## How the math works
 
 DPR Analyzer calculates exact probabilities. It doesn't simulate random rolls, so the same build always gives the same results.

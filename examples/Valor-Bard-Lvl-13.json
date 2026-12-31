@@ -1,0 +1,47 @@
+{
+  "app": "dpr-analyzer",
+  "version": 1,
+  "title": "Valor Bard Lvl 13",
+  "attacks": [
+    {
+      "name": "Handaxe + Conjure Minor Elementals",
+      "damagef": "1d6+4+3d8",
+      "hitf": "d20+9",
+      "times": 1
+    },
+    {
+      "name": "Dagger (Nick) + Conjure Minor Elementals",
+      "damagef": "1d4+4+3d8",
+      "hitf": "d20+9",
+      "times": 1
+    },
+    {
+      "name": "Trident (Action Surge, Dual Wielder) + Conjure Minor Elementals",
+      "damagef": "1d8+4+3d8",
+      "hitf": "d20+9",
+      "times": 2
+    },
+    {
+      "name": "Eldritch Blast (with Action Surge) + Conjure Minor Elementals",
+      "damagef": "1d10+3d8",
+      "hitf": "d20+9",
+      "times": 6
+    }
+  ],
+  "acs": {
+    "min": "10",
+    "max": "25",
+    "test": "18"
+  },
+  "graphColor": "#9254de",
+  "lowColor": null,
+  "isCritFail": true,
+  "input": {
+    "name": "",
+    "damage": "",
+    "attackRoll": "",
+    "isSave": false,
+    "saveType": "SAVE",
+    "times": ""
+  }
+}

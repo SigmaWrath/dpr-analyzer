@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
 import { parseState, saveFileName, serializeState } from '../src/saveFile.js'
 
 const state = {
@@ -67,4 +68,14 @@ test('file names are safe', () => {
   assert.equal(saveFileName('New Build Round 1'), 'New-Build-Round-1.json')
   assert.equal(saveFileName('../a/b: c?'), 'a-b-c.json')
   assert.equal(saveFileName('!!!'), 'dpr-analyzer.json')
+})
+
+test('every example build can be imported', () => {
+  const folder = new URL('../examples/', import.meta.url)
+  const files = readdirSync(folder).filter(file => file.endsWith('.json'))
+  assert.ok(files.length > 0)
+  for (const file of files) {
+    const { title } = parseState(readFileSync(new URL(file, folder), 'utf8'))
+    assert.equal(saveFileName(title), file)
+  }
 })
