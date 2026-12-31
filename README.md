@@ -4,7 +4,7 @@ A damage calculator for Dungeons & Dragons 5e/5.5e. Describe the attacks your ch
 
 **[Open DPR Analyzer](https://sigmawrath.github.io/dpr-analyzer/)**
 
-![DPR Analyzer showing a paladin build with three attacks and their results](docs/screenshot.jpg)
+![DPR Analyzer showing a level 8 War Cleric's round: two warhammer attacks and Spirit Guardians, with a crit picked and a sample roll](docs/screenshot.jpg)
 
 ## Contents
 
