@@ -40,7 +40,7 @@ export default function WhatIfPanel({ attacks, picks, onPicksChange, scenario, s
           return (
             <div key={attack.id} className="what-if-attack">
               <Flex justify="space-between" gap={12}>
-                <div className="what-if-name" title={attack.name}>{attack.name}</div>
+                <div className="what-if-name" title={attack.name}>{attack.name.replace(/ of (?=\d+\)$)/, '\u00a0of\u00a0')}</div>
                 {rolled && <b className="what-if-rolled">{rolled.damage}</b>}
               </Flex>
               <Segmented

@@ -3,7 +3,7 @@ import * as state from './buildState.js'
 
 const START_DISTANCE = 5 // pixels, so that clicks aren't drags
 const CARD_GAP = 10
-const CHIP_HEIGHT = 33 // including the gap
+const CHIP_GAP = 5
 const SCROLL_EDGE = 60
 const MAX_SCROLL_SPEED = 14 // pixels per frame
 
@@ -141,7 +141,7 @@ function measure(lanesElement) {
       return {
         name: card.dataset.attack,
         isSave: card.dataset.save === 'true',
-        riderNames: namesIn(card),
+        riders: ridersIn(card),
         top: toContents(rect.top),
         bottom: toContents(rect.bottom),
         height: rect.height,
@@ -153,7 +153,7 @@ function measure(lanesElement) {
       element,
       name: element.dataset.lane,
       isCollapsed: element.dataset.collapsed === 'true',
-      riderNames: namesIn(element),
+      riders: ridersIn(element),
       left,
       right,
       top,
@@ -166,23 +166,26 @@ function measure(lanesElement) {
   return { left: lanesElement.getBoundingClientRect().left, lanes }
 }
 
-const namesIn = element => [...element.querySelectorAll(element.dataset.lane ? ':scope > .rider-stack [data-rider]' : '[data-rider]')].map(chip => chip.dataset.rider)
+const ridersIn = element => [...element.querySelectorAll(element.dataset.lane ? ':scope > .rider-stack [data-rider]' : '[data-rider]')]
+  .map(chip => ({ name: chip.dataset.rider, height: chip.offsetHeight }))
 
 const distanceTo = (start, end, point) => Math.max(start - point, point - end, 0)
 const nearest = (list, distance) => list.reduce((best, item) => distance(item) < distance(best) ? item : best)
 const nearestLane = ({ lanes }, pointer) => nearest(lanes, ({ left, right }) => distanceTo(left, right, pointer.x))
 const toLane = (lane, y) => y - lane.top + lane.element.scrollTop
 
+// Which of the places between some items is nearest, where 0 is before all of them
+function nearestIndex(items, top, gap, y) {
+  const places = [top]
+  for (const { height } of items) places.push(places.at(-1) + height + gap)
+  return nearest([...places.keys()], i => Math.abs(places[i] - y))
+}
+
 function findAttackPlace(layout, item, pointer, top) {
   const lane = nearestLane(layout, pointer)
   const others = lane.cards.filter(({ name }) => name !== item.name)
-  if (lane.isCollapsed) return { lane: lane.name, index: others.length }
-
-  // The tops of all the places it could go
-  const places = [lane.cardsTop]
-  for (const { height } of others) places.push(places.at(-1) + height + CARD_GAP)
-  const y = toLane(lane, top)
-  return { lane: lane.name, index: nearest([...places.keys()], i => Math.abs(places[i] - y)) }
+  if (lane.isCollapsed) return { lane: lane.name, index: Infinity }
+  return { lane: lane.name, index: nearestIndex(others, lane.cardsTop, CARD_GAP, toLane(lane, top)) }
 }
 
 function findRiderPlace(layout, item, pointer, top) {
@@ -197,11 +200,10 @@ function findRiderPlace(layout, item, pointer, top) {
   const host = isForLane ? { lane: lane.name } : { attack: place.name }
 
   const isMoving = state.isSameHost(item.host, host)
-  const count = place.riderNames.length - Number(place.riderNames.includes(item.name))
-  const index = Math.round((toLane(lane, top) - place.stackTop) / CHIP_HEIGHT)
+  const y = toLane(lane, top)
   // New riders go last, unless they're held over the ones that are already there
-  if (!isMoving && (index < 0 || isForLane)) return { host, index: count }
-  return { host, index: Math.min(Math.max(index, 0), count) }
+  if (lane.isCollapsed || (!isMoving && (isForLane || y < place.stackTop - 16))) return { host, index: Infinity }
+  return { host, index: nearestIndex(place.riders.filter(({ name }) => name !== item.name), place.stackTop, CHIP_GAP, y) }
 }
 
 const MOVE_TIME = 160 // milliseconds

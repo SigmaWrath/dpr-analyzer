@@ -5,7 +5,7 @@
 .app {
   height: 100vh;
   box-sizing: border-box;
-  padding: 10px;
+  padding: 10px 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -62,10 +62,12 @@
   min-width: 0;
   margin: 0;
   inset-inline-start: 0;
-  overflow: hidden;
+  overflow-wrap: anywhere;
   text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.view-switch .ant-segmented-item {
+  min-width: 104px;
 }
 
 .settings {
@@ -108,7 +110,7 @@
 .results-grid {
   height: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
 }
@@ -122,11 +124,12 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  font-size: 13px;
+  font-size: 14px;
 }
 
+/* As far in as the attack cards used to be in v1 */
 .summary-header {
-  padding: 12px 14px;
+  padding: 16px 29px 12px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -143,7 +146,7 @@
 .summary-lanes {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 0 14px 14px;
+  padding: 0 29px 14px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -161,8 +164,12 @@
   font-weight: 500;
 }
 
+.summary .rider-chip {
+  font-size: 14px;
+}
+
 .summary-attack {
-  padding: 8px 10px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -220,8 +227,10 @@
   font-size: 14px;
 }
 
+.summary-header h4,
 .what-if .what-if-title {
-  margin: 0;
+  font-size: 20px;
+  line-height: 1.4;
   white-space: nowrap;
 }
 
@@ -252,9 +261,7 @@
 
 .what-if-name {
   margin-bottom: 4px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .what-if-rolled {
@@ -349,31 +356,10 @@
   cursor: help;
 }
 
-@keyframes glow-border {
-  0% {
-    box-shadow: 0 0 0px rgba(0, 200, 255, 0);
-    border-color: rgba(0, 200, 255, 0);
-  }
-  30%, 70% {
-    box-shadow: 0 0 12px rgba(0, 200, 255, 0.9);
-    border-color: rgba(0, 200, 255, 0.9);
-  }
-  100% {
-    box-shadow: 0 0 0px rgba(0, 200, 255, 0);
-    border-color: rgba(0, 200, 255, 0);
-  }
-}
-
 .attack-card-tight-fit {
   border-radius: 8px !important; /* ensure round corners match */
   overflow: hidden;
 }
-
-/* Glow state */
-.attack-card-tight-fit.glow {
-  animation: glow-border 0.8s ease-in-out;
-}
-
 
 /* Make everything fit in narrow windows */
 @media (max-width: 1390px) {
@@ -383,6 +369,11 @@
 }
 
 @media (max-width: 1090px) {
+  .damage-range {
+    gap: 4px;
+    font-size: 12px;
+  }
+
   .what-if-results b {
     font-size: 16px;
   }

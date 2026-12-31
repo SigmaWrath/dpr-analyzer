@@ -12,11 +12,10 @@ import { PoolChip, RiderChip, RiderLabel } from './RiderChip.jsx'
 import RiderForm from './RiderForm.jsx'
 import { useDrag, useSlide } from './useDrag.js'
 
-// Restart a CSS animation
-function glow(element, className) {
-  element?.classList.remove(className)
-  void element?.offsetWidth // force reflow
-  element?.classList.add(className)
+// Glow once, to point out what an action changed
+function glow(element, color) {
+  const lit = { boxShadow: `0 0 12px ${color}`, borderColor: color }
+  element?.animate([{ offset: 0.33, ...lit }, { offset: 0.67, ...lit }], { duration: 800, easing: 'ease-in-out' })
 }
 
 // Where you put a round together: a form for attacks, riders and pools on the left, and the round on the right.
@@ -45,12 +44,14 @@ export default memo(function BuildView({ build, onChange, input, onInputChange, 
     if (!lastSaved) return
     const card = [...lanesRef.current.querySelectorAll('[data-attack]')].find(element => element.dataset.attack === lastSaved.name)
     card?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-    glow(card?.querySelector('.attack-card-tight-fit'), 'glow')
+    glow(card?.querySelector('.ant-card'), 'rgba(0, 200, 255, 0.9)')
   }, [lastSaved])
 
-  const focusForm = () => setTimeout(() => {
-    creatorRef.current?.querySelector('input:not([type=radio])')?.focus()
-    glow(creatorRef.current, 'glow-inputs')
+  const focusForm = () => creatorRef.current?.querySelector('input:not([type=radio])')?.focus()
+  // Point out that something was put into the form, once it's there
+  const showInForm = () => setTimeout(() => {
+    focusForm()
+    creatorRef.current?.querySelectorAll('.ant-input').forEach(input => glow(input, 'rgba(15, 175, 215, 0.75)'))
   })
 
   const clearAttack = () => {
@@ -68,7 +69,7 @@ export default memo(function BuildView({ build, onChange, input, onInputChange, 
     setEditingAttack(attack.name)
     setLane(attack.lane)
     onInputChange(inputFromAttack(attack))
-    focusForm()
+    showInForm()
   }
   const removeAttack = name => {
     onChange(state.removeAttack(build, name))
@@ -88,7 +89,7 @@ export default memo(function BuildView({ build, onChange, input, onInputChange, 
     setTab('rider')
     setEditingRider(rider.name)
     setRiderInput(rider)
-    focusForm()
+    showInForm()
   }
   const deleteRider = name => {
     onChange(state.removeRider(build, name))
@@ -116,7 +117,7 @@ export default memo(function BuildView({ build, onChange, input, onInputChange, 
     setEditingPool(pool.name)
     setIsPoolForRider(false)
     setPoolInput({ name: pool.name, tiers: pool.tiers.map(tier => ({ ...tier, original: tier.name })) })
-    focusForm()
+    showInForm()
   }
   const deletePool = name => {
     onChange(state.removePool(build, name))
@@ -204,7 +205,7 @@ export default memo(function BuildView({ build, onChange, input, onInputChange, 
               riders={build.riders}
               pools={build.pools}
               editing={editingRider}
-              onNewPool={() => { clearPool(); setTab('pool'); setIsPoolForRider(true); focusForm() }}
+              onNewPool={() => { clearPool(); setTab('pool'); setIsPoolForRider(true); setTimeout(focusForm) }}
               onSubmit={submitRider}
               onClear={clearRider}
             />}

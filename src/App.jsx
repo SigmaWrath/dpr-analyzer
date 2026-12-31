@@ -130,6 +130,8 @@ export default function App() {
           >{buildTitle}</Typography.Title>
           <Segmented
             aria-label="View"
+            className="view-switch"
+            size="large"
             value={view}
             onChange={setView}
             options={[{ value: 'build', label: 'Build' }, { value: 'results', label: 'Results', disabled: results === null }]}

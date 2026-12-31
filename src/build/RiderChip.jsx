@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { Button, Tooltip } from 'antd'
 import { CloseOutlined, DeleteOutlined, EditOutlined, ThunderboltFilled } from '@ant-design/icons'
 import { breakable } from '../format.js'
@@ -5,7 +6,7 @@ import RiderIcon from './riderIcons.jsx'
 
 const CONDITION_NAMES = { next: 'Advantage on the next attack', prone: 'Knocks the target prone' }
 
-// A rider in one line. Its color shows when it's used.
+// A rider. Its color shows when it's used.
 //   detail: replaces the number of uses
 export function RiderLabel({ rider, detail, actions, className = '', ...props }) {
   const { name, trigger, effect, uses, isBonusAction, condition, save, pool } = rider
@@ -14,8 +15,10 @@ export function RiderLabel({ rider, detail, actions, className = '', ...props })
   return (
     <div title={value ? `${name}: ${value}` : name} className={`rider-chip is-${trigger} ${className}`} {...props}>
       <RiderIcon type={condition && !value ? condition : effect} />
-      <span className="rider-name">{name}</span>
-      {value && <span className="rider-value">{effect === 'bonus' && !value.startsWith('-') ? '+' : ''}{breakable(value)}</span>}
+      <span className="rider-text">
+        <span className="rider-name">{name}</span>
+        {value && <> <span className="rider-value">{effect === 'bonus' && !value.startsWith('-') ? '+' : ''}{breakable(value)}</span></>}
+      </span>
       {condition && value && <Tooltip title={CONDITION_NAMES[condition]}><span className="rider-mark"><RiderIcon type={condition} /></span></Tooltip>}
       {save && <Tooltip title={save === 'SAVE HALF' ? 'Save for half' : 'Saving throw'}><span className="rider-mark"><RiderIcon type="save" /></span></Tooltip>}
       {isBonusAction && <Tooltip title="Takes your bonus action"><ThunderboltFilled /></Tooltip>}
@@ -71,8 +74,12 @@ export function PoolChip({ pool, isHighlighted, onHover, onEdit, onDelete }) {
       onClick={onEdit}
     >
       <RiderIcon type="pool" />
-      <span className="rider-name">{name}</span>
-      <span className="rider-uses">{tiers.map(tier => `${tier.name ? `${tier.name} ` : ''}${tier.uses}×`).join(', ')}</span>
+      <span className="rider-text">
+        <span className="rider-name">{name}</span>
+        {tiers.map((tier, i) => (
+          <Fragment key={tier.name}> <span className="rider-value">{tier.name} {tier.uses}×{i < tiers.length - 1 && ','}</span></Fragment>
+        ))}
+      </span>
       <EditButtons onEdit={onEdit} onDelete={onDelete} />
     </div>
   )

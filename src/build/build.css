@@ -5,7 +5,7 @@
 }
 
 .build-side {
-  flex: 0 0 300px;
+  flex: 0 0 350px; /* fits "Half damage on success" */
   min-width: 0;
   min-height: 0;
   display: flex;
@@ -51,25 +51,6 @@
   white-space: nowrap;
 }
 
-.creator.glow-inputs .ant-input {
-  animation: glow-secondary 0.8s ease-in-out;
-}
-
-@keyframes glow-secondary {
-  0% {
-    box-shadow: 0 0 0px #141414;
-    border-color: #424242;
-  }
-  35%, 65% {
-    box-shadow: 0 0 12px rgba(15, 175, 215, 0.75);
-    border-color: rgba(15, 175, 215, 0.75);
-  }
-  90%, 100% {
-    box-shadow: 0 0 0px #141414;
-    border-color: #424242;
-  }
-}
-
 /* When a rider is used */
 .is-hit { --trigger: #49aa19; }
 .is-crit { --trigger: #d8a614; }
@@ -92,11 +73,11 @@
   display: block;
 }
 
-.tier-label {
-  max-width: 45%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.creator .tier-label {
+  flex: none;
+  max-width: 60%;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .uses-control {
@@ -144,11 +125,11 @@
 .creator .ant-btn.toggle.pool-button {
   flex: 0 1 auto;
   min-width: 0;
-}
-
-.pool-button span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  height: auto;
+  min-height: 32px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* Every rider in the build */
@@ -175,9 +156,9 @@
   position: relative;
   flex: none;
   min-width: 0;
-  height: 28px;
+  min-height: 28px;
   box-sizing: border-box;
-  padding: 0 6px 0 8px;
+  padding: 3px 6px 3px 8px;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -186,8 +167,7 @@
   border-radius: 6px;
   background-color: color-mix(in srgb, var(--trigger) 14%, #141414);
   font-size: 13px;
-  line-height: 1;
-  white-space: nowrap;
+  line-height: 1.45;
   user-select: none;
 }
 
@@ -238,27 +218,26 @@
   opacity: 0.6;
 }
 
+.rider-text {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .rider-name,
 .rider-value {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.5;
+  margin-right: 3px;
 }
 
-.rider-name {
-  flex: 0 1 auto;
-  min-width: 0;
-}
-
+/* Goes to the next line in one piece if it doesn't fit */
 .rider-value {
-  flex: 1 1 0; /* whatever the name doesn't need */
-  min-width: 0;
+  display: inline-block;
+  max-width: 100%;
   color: #a6a6a6;
 }
 
 .rider-uses {
   flex: none;
-  margin-left: auto;
   color: #a6a6a6;
 }
 
@@ -475,10 +454,4 @@ button.prone-toggle {
 
 .attack-card.is-target .ant-card {
   box-shadow: 0 0 0 2px #646cff;
-}
-
-@media (max-width: 1200px) {
-  .build-side {
-    flex-basis: 260px;
-  }
 }
