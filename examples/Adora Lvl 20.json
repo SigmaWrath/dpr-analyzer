@@ -1,0 +1,156 @@
+{
+  "app": "dpr-analyzer",
+  "version": 2,
+  "title": "Adora: Devotion Paladin 12/Zealot Barbarian 4/Fighter 2/Bard 2",
+  "attacks": [
+    {
+      "name": "Greatsword GWF+GWM (Reckless Attack+Sacred Weapon)",
+      "damagef": "2d6f3+6+6",
+      "hitf": "Ad20+6+6+3",
+      "times": 4,
+      "lane": "action",
+      "riders": [
+        "Fire's Burn",
+        "Rage",
+        "Zealot Strike",
+        "Divine Favor",
+        "Divine Smite",
+        "Radiant Strikes",
+        "Boon of Combat Prowess"
+      ]
+    },
+    {
+      "name": "Otherworldly Slam",
+      "damagef": "1d8+3",
+      "hitf": "1d20+3+6",
+      "times": 1,
+      "lane": "action",
+      "riders": []
+    }
+  ],
+  "riders": [
+    {
+      "name": "Divine Favor",
+      "trigger": "hit",
+      "effect": "damage",
+      "value": "1d4",
+      "uses": 0,
+      "isBonusAction": false,
+      "condition": "",
+      "save": "",
+      "pool": null,
+      "values": {}
+    },
+    {
+      "name": "Rage",
+      "trigger": "hit",
+      "effect": "damage",
+      "value": "2",
+      "uses": 0,
+      "isBonusAction": false,
+      "condition": "",
+      "save": "",
+      "pool": null,
+      "values": {}
+    },
+    {
+      "name": "Zealot Strike",
+      "trigger": "hit",
+      "effect": "damage",
+      "value": "1d6+2",
+      "uses": 1,
+      "isBonusAction": false,
+      "condition": "",
+      "save": "",
+      "pool": null,
+      "values": {}
+    },
+    {
+      "name": "Fire's Burn",
+      "trigger": "hit",
+      "effect": "damage",
+      "value": "1d10",
+      "uses": 6,
+      "isBonusAction": false,
+      "condition": "",
+      "save": "",
+      "pool": null,
+      "values": {}
+    },
+    {
+      "name": "Radiant Strikes",
+      "trigger": "hit",
+      "effect": "damage",
+      "value": "1d8",
+      "uses": 0,
+      "isBonusAction": false,
+      "condition": "",
+      "save": "",
+      "pool": null,
+      "values": {}
+    },
+    {
+      "name": "Boon of Combat Prowess",
+      "trigger": "miss",
+      "effect": "autohit",
+      "value": "",
+      "uses": 1,
+      "isBonusAction": false,
+      "condition": "",
+      "save": "",
+      "pool": null,
+      "values": {}
+    },
+    {
+      "name": "Divine Smite",
+      "trigger": "hit",
+      "effect": "damage",
+      "value": "",
+      "uses": 1,
+      "isBonusAction": false,
+      "condition": "",
+      "save": "",
+      "pool": "Spell Slots",
+      "values": {
+        "4th Level": "5d8",
+        "3rd Level": "4d8"
+      }
+    }
+  ],
+  "pools": [
+    {
+      "name": "Spell Slots",
+      "tiers": [
+        {
+          "name": "4th Level",
+          "uses": 2
+        },
+        {
+          "name": "3rd Level",
+          "uses": 2
+        }
+      ]
+    }
+  ],
+  "laneRiders": {
+    "action": [],
+    "bonus": [],
+    "other": []
+  },
+  "acs": {
+    "min": "10",
+    "max": "25",
+    "test": "20"
+  },
+  "graphColor": "#e931d4",
+  "lowColor": null,
+  "isCritFail": true,
+  "input": {
+    "name": "",
+    "damage": "",
+    "attackRoll": "",
+    "isSave": true,
+    "saveType": "SAVE",
+    "times": ""
+  }
+}

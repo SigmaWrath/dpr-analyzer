@@ -1,28 +1,100 @@
 {
   "app": "dpr-analyzer",
-  "version": 1,
+  "version": 2,
   "title": "Celestial Warlock 12/Paladin 2",
   "attacks": [
     {
-      "name": "Greatsword GWF+GWM, Hex, Lifedrinker, Eldritch Smite 5, Divine Smite 5, Radiant Soul",
-      "damagef": "2d6f3+5+5+1d6+1d6+6d8+6d8+5",
+      "name": "Greatsword GWF+GWM",
+      "damagef": "2d6f3+5+5",
       "hitf": "d20+10",
-      "times": 1
-    },
-    {
-      "name": "Greatsword GWF+GWM, Hex",
-      "damagef": "2d6f3+5+5+1d6",
-      "hitf": "d20+10",
-      "times": 2
+      "times": 3,
+      "lane": "action",
+      "riders": [
+        "Eldritch Smite 5",
+        "Divine Smite 5",
+        "Lifedrinker",
+        "Radiant Soul"
+      ],
+      "prone": "melee"
     }
   ],
+  "riders": [
+    {
+      "name": "Hex",
+      "trigger": "hit",
+      "effect": "damage",
+      "value": "1d6",
+      "uses": 0,
+      "isBonusAction": false,
+      "condition": "",
+      "save": "",
+      "pool": null,
+      "values": {}
+    },
+    {
+      "name": "Lifedrinker",
+      "trigger": "hit",
+      "effect": "damage",
+      "value": "1d6",
+      "uses": 1,
+      "isBonusAction": false,
+      "condition": "",
+      "save": "",
+      "pool": null,
+      "values": {}
+    },
+    {
+      "name": "Radiant Soul",
+      "trigger": "hit",
+      "effect": "damage",
+      "value": "5",
+      "uses": 1,
+      "isBonusAction": false,
+      "condition": "",
+      "save": "",
+      "pool": null,
+      "values": {}
+    },
+    {
+      "name": "Divine Smite 5",
+      "trigger": "hit",
+      "effect": "damage",
+      "value": "6d8",
+      "uses": 1,
+      "isBonusAction": false,
+      "condition": "",
+      "save": "",
+      "pool": null,
+      "values": {}
+    },
+    {
+      "name": "Eldritch Smite 5",
+      "trigger": "hit",
+      "effect": "damage",
+      "value": "6d8",
+      "uses": 1,
+      "isBonusAction": false,
+      "condition": "prone",
+      "save": "",
+      "pool": null,
+      "values": {}
+    }
+  ],
+  "pools": [],
+  "laneRiders": {
+    "action": [
+      "Hex"
+    ],
+    "bonus": [],
+    "other": []
+  },
   "acs": {
     "min": "10",
     "max": "25",
     "test": "18"
   },
-  "graphColor": "#d9363e",
-  "lowColor": null,
+  "graphColor": "#de070a",
+  "lowColor": "#890700",
   "isCritFail": true,
   "input": {
     "name": "",
