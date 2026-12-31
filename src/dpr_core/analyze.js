@@ -1,5 +1,5 @@
 import { Analyzer } from './Analyzer.js'
-import { Attack, critVersion } from './Attack.js'
+import { Attack } from './Attack.js'
 import { listAttacks } from './round.js'
 
 // Round to 1 decimal place. Exact ties go to the even digit (7.25 -> 7.2), where toFixed rounds them up.
@@ -18,7 +18,6 @@ export function analyze({ title, attacks, acs, isCritFail }) {
     name,
     attack: new Attack({ name, damagef, toHitf: hitf, isCrit: isCritFail }),
     times: Number(times),
-    critDamage: isCritFail ? critVersion({ damagef, hitf }) : null,
   }))
   for (const { attack, times } of entries) build.add(attack, times)
 

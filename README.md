@@ -156,7 +156,7 @@ With it off, natural 1s and 20s are treated like any other roll.
 
 You can hover over any chart to see its values. Probabilities are rounded to two decimal places, so a very unlikely result can show as 0.00%.
 
-Drag the 3D chart to rotate it and scroll to zoom. Each chart also has a toolbar in its top right corner, where you can download it as an image.
+Drag the 3D chart to rotate it and scroll to zoom. The two distribution charts also have a toolbar in their top right corner, where you can download them as an image.
 
 To find the chance of a range of damage, fill in the boxes under the Damage Distribution. Leave one empty for no limit: `86` and an empty box is the chance of dealing 86 or more.
 
@@ -166,7 +166,7 @@ Pick whether each attack misses, hits or crits against your Test AC, or leave it
 
 Click **Roll** to play out one round at random. The dotted lines mark what you rolled, and **Luck** is the percentage of rounds that it beats. Attacks that you've picked an outcome for always go that way.
 
-When you pick a crit, you'll see the formula it rolls. With **Evaluate Crit/Fail** on, you can also hover over the damage formula on an attack card.
+When you pick a hit, crit or failed save, you'll see the simplified formula it rolls and its average. With **Evaluate Crit/Fail** on, you can also hover over the damage formula on an attack card to see its crit version.
 
 ## Saving and importing builds
 

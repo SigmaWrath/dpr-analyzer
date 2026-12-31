@@ -1,4 +1,4 @@
-import { critFormula, DiceFormula } from './DiceFormula.js'
+import { DiceFormula, simplifyFormula } from './DiceFormula.js'
 import { addProbability, halveDist, scaleDist, superpositionDists } from './probabilityUtils.js'
 
 // Saving throws are assumed to fail half of the time
@@ -7,13 +7,14 @@ const SAVE_FAIL_CHANCE = 0.5
 // What an attack's damage formula turns into on a critical hit, or null if the attack can't crit
 export function critVersion({ damagef, hitf }) {
   const canCrit = !hitf.includes('SAVE') && new DiceFormula(hitf, { isAttackRoll: true }).d20() !== null
-  return canCrit ? critFormula(damagef) : null
+  return canCrit ? simplifyFormula(damagef, { isCritHit: true }) : null
 }
 
 export class Attack {
   // toHitf is a dice formula, "SAVE" (no damage on success) or "SAVE HALF" (half damage on success)
   constructor({ name, damagef, toHitf, isCrit = false }) {
     this.name = name
+    this.damagef = damagef
     this.isSave = toHitf.includes('SAVE')
     this.isHalfOnSave = this.isSave && toHitf.includes('HALF')
 
@@ -68,8 +69,9 @@ export class Attack {
   }
 
   // Each way the attack can go against a given AC. The average and distribution are the damage when that happens.
+  // The formula is what gets rolled for it, if it's a full roll of the damage formula.
   outcomes(ac) {
-    const onHit = { average: this.damageAvgOnHit, dist: this.damageDistOnHit }
+    const onHit = { average: this.damageAvgOnHit, dist: this.damageDistOnHit, formula: simplifyFormula(this.damagef) }
     const noDamage = { average: 0, dist: new Map([[0, 1]]) }
     if (this.isSave) {
       const onSave = this.isHalfOnSave ? { average: onHit.average / 2, dist: halveDist(onHit.dist) } : noDamage
@@ -84,7 +86,10 @@ export class Attack {
       { id: 'miss', probability: 1 - hitProb - critProb, ...noDamage },
       { id: 'hit', probability: hitProb, ...onHit },
     ]
-    if (this.critDist) outcomes.push({ id: 'crit', probability: critProb, average: this.critAvg, dist: this.critDist })
+    if (this.critDist) {
+      const formula = simplifyFormula(this.damagef, { isCritHit: true })
+      outcomes.push({ id: 'crit', probability: critProb, average: this.critAvg, dist: this.critDist, formula })
+    }
     // Rounding errors can leave a tiny chance of something impossible
     return outcomes.map(outcome => outcome.probability < 1e-12 ? { ...outcome, probability: 0 } : outcome)
   }

@@ -2,11 +2,10 @@ import { addDists } from './probabilityUtils.js'
 
 // Every individual attack in a round against a given AC, with each way that it can go.
 // An attack that's made several times has an entry for each one.
-//   entries: [{name, attack, times, critDamage}]
+//   entries: [{name, attack, times}]
 export function listAttacks(entries, ac) {
-  return entries.flatMap(({ name, attack, times, critDamage }) => {
+  return entries.flatMap(({ name, attack, times }) => {
     const shared = {
-      critDamage,
       average: attack.damageAvg(ac),
       dist: attack.damageDist(ac),
       outcomes: attack.outcomes(ac),

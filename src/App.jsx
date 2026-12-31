@@ -1134,7 +1134,7 @@ function CrossSectionGraph({ lastTestAC, graphColor, crossSection, isWhatIf, rol
         ...(probabilities.length == 0 && { range: [0, 1] })
       },
       autosize : true,
-      margin: { l: 45, r: 25, t: 50, b: 50 }
+      margin: { l: 45, r: 25, t: 66, b: 50 }
     };
 
     const config = { responsive: true, displaylogo: false };
@@ -1160,7 +1160,11 @@ function CrossSectionGraph({ lastTestAC, graphColor, crossSection, isWhatIf, rol
         text: `Rolled ${rolledDamage}`,
         x: rolledDamage,
         y: 1, yref: "paper", yanchor: "bottom",
-        showarrow: false
+        showarrow: false,
+        // A tag on top of the line, so that it doesn't look like a subtitle
+        font: { color: "#141414", size: 11 },
+        bgcolor: "white",
+        borderpad: 2
       }]
     }
     const frame = requestAnimationFrame(() => Plotly.relayout(crossRef.current, mark))
@@ -1233,7 +1237,8 @@ function WhatIfPanel({ round, picks, onPicksChange, scenario, distribution, samp
                   }))
                 ]}
               />
-              {picked?.id == 'crit' && <div className="what-if-formula">{breakable(attack.critDamage)}</div>}
+              {picked?.formula &&
+                <div className="what-if-formula">{breakable(picked.formula)}, avg. {roundToTenth(picked.average)}</div>}
             </div>
           )
         })}

@@ -135,9 +135,9 @@ function parseDice(term, { isCritHit, isAttackRoll, isSubtracted }) {
   }
 }
 
-// The formula that a damage formula turns into on a critical hit, like "5d6+4" for "2d6+4+C1d6".
+// What a damage formula rolls on a hit or a critical hit, like "2d6+4" or "5d6+4" for "2d6+4+C1d6".
 // It's simplified, so like dice and all the flat bonuses are combined.
-export function critFormula(formula) {
+export function simplifyFormula(formula, { isCritHit = false } = {}) {
   new DiceFormula(formula) // throws an error if it isn't valid
 
   let constant = 0
@@ -150,14 +150,15 @@ export function critFormula(formula) {
       continue
     }
     const [, critOnly, countText, mode = '', setSize = '', sides, options] = term.match(DICE_TERM)
+    if (critOnly && !isCritHit) continue
     const count = Number(countText || 1)
     const isMaxed = options.includes('m')
-    const multiplier = critOnly || isMaxed || isSubtracted ? 1 : 2
+    const multiplier = !isCritHit || critOnly || isMaxed || isSubtracted ? 1 : 2
     // Sets get bigger, and other dice are rolled more times
     const dice = `${mode}${setSize && setSize * multiplier}d${sides}${options.replace('m', '')}`
     const group = isSubtracted ? subtracted : added
     group.set(dice, (group.get(dice) ?? 0) + (setSize ? count : count * multiplier))
-    if (isMaxed) constant += count * (setSize || 1) * sides
+    if (isCritHit && isMaxed) constant += count * (setSize || 1) * sides
   }
 
   const terms = group => [...group]
