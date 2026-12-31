@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef, forwardRef } from 'react'
 import { Input, Space, Switch, ConfigProvider, theme, Button, Card, Flex, FloatButton,
-            Tooltip, Typography, ColorPicker, Checkbox, Segmented, Select, /* Tour, */ message} from "antd";
-import { CheckOutlined, /* CompassOutlined, */ DeleteOutlined, EditOutlined, EllipsisOutlined, ImportOutlined, MenuOutlined, MinusOutlined, PlusOutlined, QuestionCircleOutlined, SaveOutlined, UndoOutlined } from '@ant-design/icons';
+            Tooltip, Typography, ColorPicker, Checkbox, Segmented, Select, message} from "antd";
+import { CheckOutlined, DeleteOutlined, EditOutlined, EllipsisOutlined, ImportOutlined, MenuOutlined, MinusOutlined, PlusOutlined, QuestionCircleOutlined, SaveOutlined, UndoOutlined } from '@ant-design/icons';
 import './App.css'
 const {Title, Text} = Typography
 import { DEFAULT_GRAPH_COLOR, partnerColor } from './colors.js';
@@ -43,10 +43,7 @@ import { CSS } from "@dnd-kit/utilities";
     >
     </ConfigProvider>*/
 
-/* TODO (polish):
-      1. Credits.
-      2. Guided tour: built with antd's Tour, but commented out (not a fan of it). Maybe try a different approach.
-
+/* TODO:
    Ask for opinions:
       1. Confirmation Modal for removing attack cards? (or for editing cards)
       2. Perhaps: an ability to let you zoom into the graphs, or temporarily make them full screen.
@@ -61,88 +58,6 @@ import { CSS } from "@dnd-kit/utilities";
 */
 
 const HELP_URL = 'https://github.com/SigmaWrath/dpr-analyzer#readme'
-/* Guided tour, commented out until the user decides whether to keep it.
-const TOUR_SEEN_KEY = 'dpr-analyzer-tour-seen'
-
-// Guided tour of the page. Targets are looked up when each step opens, since some only exist after rendering.
-const element = selector => () => document.querySelector(selector)
-const TOUR_STEPS = [
-  {
-    title: 'Welcome to DPR Analyzer',
-    description: "See how much damage your character deals each round, against any range of Armor Classes. Here's a quick look around.",
-  },
-  {
-    title: 'Name your build',
-    description: 'Click the pencil to rename it. The name is also used for saved files.',
-    target: element('.analyzer-title'),
-  },
-  {
-    title: 'Describe an attack',
-    description: 'Give it a name, a damage formula and an attack roll formula, then the number of times you make it each round. For spells with a saving throw, flip the switch.',
-    target: element('.input-stack'),
-  },
-  {
-    title: 'Dice formulas',
-    description: <>
-      Use dice and flat bonuses, like <code>2d6+4</code> for damage or <code>Ad20+7</code> for an attack with advantage.
-      There are also formulas for crit ranges, rerolls and more. A box turns red if a formula isn't valid. The Help button lists them all.
-    </>,
-    target: element('input[placeholder="Damage formula"]'),
-  },
-  {
-    title: 'Add it to your round',
-    description: 'Your attacks appear as cards below. Drag them to reorder, use + and − to change how many you make, or click the pencil to edit one.',
-    target: element('.card-stack'),
-  },
-  {
-    title: 'Choose the ACs',
-    description: 'The range of Armor Classes to analyze, and a Test AC to look at in detail.',
-    target: element('.tour-acs'),
-  },
-  {
-    title: 'Graph Color and crits',
-    description: 'Pick the colors of the charts. Turn on Evaluate Crit/Fail to include critical hits and natural 1s.',
-    target: element('.tour-crit'),
-  },
-  {
-    title: 'Analyze',
-    description: 'Calculates everything once you have at least one attack. Click it again after making changes.',
-    target: element('.tour-analyze'),
-  },
-  {
-    title: 'Damage Distribution',
-    description: 'The chance of dealing each damage total against your Test AC. The bar at 0 is the chance of dealing no damage at all.',
-    target: element('.item1'),
-    placement: 'right',
-  },
-  {
-    title: 'Every AC at once',
-    description: 'The same distribution for every AC in your range, in 3D. Drag to rotate it and scroll to zoom.',
-    target: element('.item2'),
-    placement: 'left',
-  },
-  {
-    title: 'Average damage',
-    description: 'Your average damage against each AC, as a chart and as numbers. Your Test AC is in color.',
-    target: element('.item4'),
-    placement: 'right',
-  },
-  {
-    title: 'Save, import and help',
-    description: 'Builds are cleared when you close the page, so save them to a file here and import them later. You can also open the help page, or start this tour again.',
-    target: element('.ant-float-btn-group'),
-    placement: 'topRight',
-  },
-]
-
-function hasSeenTour() {
-  try {
-    return localStorage.getItem(TOUR_SEEN_KEY) !== null
-  } catch {
-    return true // storage is blocked, so don't show the tour on every visit
-  }
-}
-*/
 
 function SaveSwitch({
   switchState, 
@@ -924,7 +839,7 @@ function AnalyzerConfiguration({
 
   return (
     <div class="attack-input">
-      <Flex className="tour-acs" gap={8} style={{width: "28vw"}}>
+      <Flex gap={8} style={{width: "28vw"}}>
         <ErrorTooltip error={acError && "Min AC must be lower than Max AC"} value={minAC} style={{ flex: 1 }}>
           <ACInput label="Min AC" status={acError} value={minAC} onChange={setMinAC} />
         </ErrorTooltip>
@@ -940,9 +855,9 @@ function AnalyzerConfiguration({
           setGraphColor={setGraphColor}
           setLowColor={setLowColor}
         />
-        <Checkbox className="tour-crit" checked={isCrit} onChange={e => setIsCrit(e.target.checked)}>Evaluate Crit/Fail</Checkbox>
+        <Checkbox checked={isCrit} onChange={e => setIsCrit(e.target.checked)}>Evaluate Crit/Fail</Checkbox>
         <Button 
-          className="tour-analyze"
+          className="analyze-button"
           color='green' 
           variant='solid' 
           icon={<CheckOutlined />}
@@ -1179,7 +1094,7 @@ const MAX_WHAT_IF_ROWS = 50
 
 // Lets you pick how each attack goes, to see how likely that is and how much damage the round deals.
 // Your picks and their results are blue. Rolls are at the bottom, and use the same dotted line as the graph.
-function WhatIfPanel({ round, picks, onPicksChange, scenario, distribution, sample, onRoll, onReset }) {
+function WhatIfPanel({ round, picks, onPicksChange, scenario, sample, onRoll, onReset }) {
   if (round.length == 0) {
     return (
       <div className="what-if">
@@ -1249,20 +1164,20 @@ function WhatIfPanel({ round, picks, onPicksChange, scenario, distribution, samp
           <Button type="primary" onClick={onRoll}>Roll</Button>
         </Tooltip>
         {sample && <b className="what-if-total">{sample.total}</b>}
-        {sample && <Luck distribution={distribution} total={sample.total} hasPicks={scenario != null} />}
+        {sample && <Luck {...sample} />}
       </div>
     </div>
   )
 }
 
-// How a roll compares to every other way that the round could have gone
+// How a roll compares to every other way that the round could have gone, with the picks from when it was rolled
 function Luck({ distribution, total, hasPicks }) {
   const damages = Object.entries(distribution)
   if (damages.length == 1) return null // there's nothing else to compare it to
 
   const chanceOfLess = damages.reduce((sum, [damage, prob]) => Number(damage) < total ? sum + prob : sum, 0)
   return (
-    <Tooltip title={`Better than ${formatPercent(chanceOfLess)} of rounds${hasPicks ? ' with your picks' : ''}`}>
+    <Tooltip title={`Better than ${formatPercent(chanceOfLess)} of rounds${hasPicks ? ' with the picks you rolled with' : ''}`}>
       <div className="luck">
         <span>Luck</span>
         <div className="luck-track"><div className="luck-dot" style={{ left: `${chanceOfLess * 100}%` }} /></div>
@@ -1462,9 +1377,9 @@ function App() {
   const [round, setRound] = useState([]) // every attack at the Test AC
   const [picks, setPicks] = useState({}) // {attack id: outcome} from the What if panel
 
-  // A sample round only makes sense for the results that it was rolled from
+  // A sample round stays when the picks change, but not when the build is analyzed again
   const [lastSample, setLastSample] = useState(null)
-  const sample = lastSample?.round === round && lastSample.picks === picks ? lastSample : null
+  const sample = lastSample?.round === round ? lastSample : null
 
   // What the Damage Distribution shows. Without any picks, that's the whole build.
   const scenario = useMemo(
@@ -1523,25 +1438,6 @@ function App() {
     }
     setIsLoading(false)
   };
-
-  /* Guided tour
-  const [isMenuOpen, setIsMenuOpen] = useState(false)
-  const [isTourOpen, setIsTourOpen] = useState(hasSeenTour() == false) // shown once, on the first visit
-
-  const startTour = () => {
-    setIsMenuOpen(false)
-    setIsTourOpen(true)
-  }
-
-  const closeTour = () => {
-    setIsTourOpen(false)
-    try {
-      localStorage.setItem(TOUR_SEEN_KEY, 'true')
-    } catch {
-      // the tour will just show again next time
-    }
-  }
-  */
 
   const saveToFile = () => {
     const url = URL.createObjectURL(new Blob([serializeState(currentState())], { type: 'application/json' }))
@@ -1699,28 +1595,22 @@ function App() {
               picks={picks}
               onPicksChange={setPicks}
               scenario={scenario}
-              distribution={shownDistribution}
               sample={sample}
               onReset={() => {
                 setPicks({})
                 setLastSample(null)
               }}
-              onRoll={() => setLastSample({ round, picks, ...sampleRound(round, picks) })}
+              onRoll={() => setLastSample({
+                round,
+                distribution: shownDistribution, // everything that could have been rolled
+                hasPicks: scenario != null,
+                ...sampleRound(round, picks)
+              })}
             />
           </div> 
         </div>
-        {/* Guided tour
-        <Tour
-          open={isTourOpen}
-          steps={TOUR_STEPS}
-          onClose={closeTour}
-          onFinish={closeTour}
-        />
-        */}
         <FloatButton.Group
           trigger="click"
-          // open={isMenuOpen} // for the guided tour
-          // onOpenChange={setIsMenuOpen}
           style={{ insetInlineEnd: 24, color: '#ffffff'}}
           icon={<EllipsisOutlined />}
         >
@@ -1733,11 +1623,6 @@ function App() {
           <Tooltip title={"Help"} placement='left'>
             <FloatButton type='default' icon={<QuestionCircleOutlined style={{color: '#9254de'}} />} href={HELP_URL} target='_blank' />
           </Tooltip>
-          {/* Guided tour
-          <Tooltip title={"Tour"} placement='left'>
-            <FloatButton type='default' icon={<CompassOutlined style={{color: '#faad14'}} />} onClick={startTour} />
-          </Tooltip>
-          */}
         </FloatButton.Group>
         <input
           ref={importRef}

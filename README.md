@@ -164,7 +164,7 @@ To find the chance of a range of damage, fill in the boxes under the Damage Dist
 
 Pick whether each attack misses, hits or crits against your Test AC, or leave it on **Any**. The blue numbers are the chance of your picks happening and your average damage when they do. The Damage Distribution and its range boxes follow your picks too.
 
-Click **Roll** to play out one round at random. The dotted lines mark what you rolled, and **Luck** is the percentage of rounds that it beats. Attacks that you've picked an outcome for always go that way.
+Click **Roll** to play out one round at random. The dotted lines mark what you rolled, and **Luck** is the percentage of rounds that it beats. Attacks that you've picked an outcome for always go that way. Your roll stays on screen if you change your picks, so you can compare them.
 
 When you pick a hit, crit or failed save, you'll see the simplified formula it rolls and its average. With **Evaluate Crit/Fail** on, you can also hover over the damage formula on an attack card to see its crit version.
 
