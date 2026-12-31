@@ -50,6 +50,10 @@ button {
 button:hover {
   border-color: #646cffff; /* #646cff */
 }
+/* antd's own hover styles override the rule above, so the attack cards' buttons set its variable instead */
+.ant-btn.no-focus-ring {
+  --ant-btn-border-color-hover: #646cff;
+}
 /*
 button:focus,
 button:focus-visible {
