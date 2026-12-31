@@ -113,7 +113,7 @@ test('every example build can be imported', () => {
   const files = readdirSync(folder).filter(file => file.endsWith('.json'))
   assert.ok(files.length > 0)
   for (const file of files) {
-    const { title } = parseState(readFileSync(new URL(file, folder), 'utf8'))
-    assert.equal(saveFileName(title), file)
+    const { attacks } = parseState(readFileSync(new URL(file, folder), 'utf8'))
+    assert.ok(attacks.length > 0, file)
   }
 })
