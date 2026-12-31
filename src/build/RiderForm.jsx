@@ -17,7 +17,7 @@ const TRIGGERS = [
 const EFFECT_NAMES = { reroll: 'Reroll', bonus: 'Add to the roll', autohit: 'Turn into a hit', damage: 'Deal damage' }
 const CONDITIONS = [
   ['', 'None', 'Only damage'],
-  ['next', 'Vex', 'Advantage on the next attack'],
+  ['next', 'Advantage', 'On your next attack roll'],
   ['prone', 'Prone', 'Melee attacks have advantage from now on, and ranged ones have disadvantage'],
 ]
 

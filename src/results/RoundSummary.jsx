@@ -1,12 +1,10 @@
-import { Button } from 'antd'
-import { EditOutlined } from '@ant-design/icons'
 import { RiderLabel } from '../build/RiderChip.jsx'
 import { LANES } from '../dpr_core/round.js'
 import { breakable } from '../format.js'
 import { LANE_NAMES } from '../build/buildState.js'
 
 // The round that was analyzed, in order. Each rider shows how many times it's used in an average round.
-export default function RoundSummary({ build, uses, isStale, onEdit }) {
+export default function RoundSummary({ build, uses, isStale }) {
   const { attacks, riders, laneRiders } = build
   const chips = names => names.map(name => {
     const average = uses[name] ?? 0
@@ -24,7 +22,6 @@ export default function RoundSummary({ build, uses, isStale, onEdit }) {
       <div className="summary-header">
         <h4>Round</h4>
         {isStale && <span className="stale-tag">Out of date</span>}
-        <Button size="small" icon={<EditOutlined />} onClick={onEdit}>Edit</Button>
       </div>
       <div className="summary-lanes">
         {LANES.map(lane => {

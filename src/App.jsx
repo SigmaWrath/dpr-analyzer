@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useRef, useState } from 'react'
+import { memo, useMemo, useRef, useState } from 'react'
 import { ConfigProvider, FloatButton, Segmented, Tooltip, Typography, message, theme } from 'antd'
 import { EditOutlined, EllipsisOutlined, ImportOutlined, QuestionCircleOutlined, SaveOutlined } from '@ant-design/icons'
 import './App.css'
@@ -51,8 +51,6 @@ export default function App() {
   const [explored, setExplored] = useState(NOTHING_EXPLORED)
   const settingsKey = ({ attacks, riders, pools, laneRiders, acs, isCritFail }) => JSON.stringify([attacks, riders, pools, laneRiders, acs, isCritFail])
   const isStale = results !== null && settingsKey(results.state) !== settingsKey({ ...build, acs, isCritFail: isCrit })
-
-  const showBuild = useCallback(() => setView('build'), [])
 
   const [messageApi, messageHolder] = message.useMessage()
   const importRef = useRef(null)
@@ -165,7 +163,6 @@ export default function App() {
                 graphColor={graphColor}
                 lowColor={lowColor ?? partnerColor(graphColor)}
                 isStale={isStale}
-                onEdit={showBuild}
               />
             </main>}
         </div>
@@ -194,7 +191,7 @@ export default function App() {
 }
 
 // The graphs, with the round that they're for in the middle
-const Results = memo(function Results({ results, explored, onExplore, graphColor, lowColor, isStale, onEdit }) {
+const Results = memo(function Results({ results, explored, onExplore, graphColor, lowColor, isStale }) {
   const { averages, crossSection, threeD, round, state } = results
 
   const { picks, sample } = explored
@@ -217,7 +214,7 @@ const Results = memo(function Results({ results, explored, onExplore, graphColor
         <DamageRange distribution={distribution} />
       </div>
       <div className="panel summary-panel">
-        <RoundSummary build={state} uses={uses} isStale={isStale} onEdit={onEdit} />
+        <RoundSummary build={state} uses={uses} isStale={isStale} />
       </div>
       <div className="panel">
         <ThreeDGraph graphColor={graphColor} lowColor={lowColor} threeD={threeD} />

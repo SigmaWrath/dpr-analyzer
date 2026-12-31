@@ -199,7 +199,7 @@
 }
 
 .rider-chip.is-dragging {
-  opacity: 0.35;
+  visibility: hidden; /* leaves a gap where it will go */
 }
 
 .rider-chip.is-overlay {
@@ -408,10 +408,6 @@ button.lane-header:hover .anticon {
   pointer-events: none;
 }
 
-.drag-overlay .ant-card {
-  box-shadow: 0 8px 24px #000000;
-}
-
 .in-overlay {
   margin-top: 5px;
 }
@@ -441,7 +437,7 @@ button.prone-toggle {
 }
 
 .attack-card.is-dragging {
-  opacity: 0.35;
+  visibility: hidden;
 }
 
 .attack-card.is-unused {

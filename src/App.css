@@ -135,10 +135,6 @@
   gap: 10px;
 }
 
-.summary-header .ant-btn {
-  margin-left: auto;
-}
-
 .stale-tag {
   color: #d89614;
 }

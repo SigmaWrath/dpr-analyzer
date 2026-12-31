@@ -36,7 +36,7 @@ Let's analyze a character who attacks twice with a dagger, with +7 to hit and +3
 
 The results open, and the bottom left chart shows an average of **7.2** damage per round against AC 15.
 
-To change something, click **Edit** or switch back to **Build**, then click **Analyze** again. Apart from their colors, the charts only update when you analyze. They're marked **Out of date** if the build changed since then.
+To change something, switch back to **Build**, then click **Analyze** again. Apart from their colors, the charts only update when you analyze. They're marked **Out of date** if the build changed since then.
 
 ## Adding attacks
 
@@ -111,7 +111,7 @@ A box turns red if its formula isn't valid, and a message tells you what's wrong
 
 The Build view has three lanes: **Action**, **Bonus Action** and **Other**, which is for things like reactions and spells that are already active. Attacks happen from left to right, and from top to bottom within each lane. The order only matters if you use [riders](#riders).
 
-Choose a lane next to **# of attacks** when you add an attack. Click the name of a lane to collapse it, which makes the others wider. **Other** starts out collapsed.
+New attacks go into **Action**, and you can drag them to another lane. Click the name of a lane to collapse it, which makes the others wider. **Other** starts out collapsed.
 
 To move an attack, drag it from anywhere on its card. It goes to the nearest place, so you don't need to be exact, and pressing Escape puts it back.
 
@@ -140,7 +140,7 @@ A rider is something extra that happens when an attack goes a certain way, like 
 Then fill in the rest:
 
 - **Damage formula:** optional if it causes a condition
-- **Vex** or **Prone:** see [Advantage](#advantage)
+- **Advantage** or **Prone:** see [Advantage](#advantage)
 - **Uses:** how many times you can use it in a round. Going below 1× gives you **∞**, for no limit. The button next to it shares uses with other riders, using a [pool](#pools).
 - **Shield:** the target gets a saving throw against the condition. If there isn't one, it's against the damage.
 - **⚡:** it takes your bonus action
@@ -161,7 +161,7 @@ A rider is dimmed if it can't be used where it is.
 
 ### Advantage
 
-- **Vex** gives advantage to your next attack roll, whether or not it hits.
+- **Advantage** applies to your next attack roll, and is used up whether or not it hits. Vex and Guiding Bolt do this.
 - **Prone** lasts for the rest of the round. Melee attacks have advantage, and ranged attacks have disadvantage.
 
 If a rider can knock the target prone, each attack has a button that says **Melee**, **Ranged** or **Standing**. Click it to change it. **Standing** is for attacks that happen after the target gets up, and is the default in the **Other** lane.
@@ -188,14 +188,15 @@ For example, here's 2014's Divine Smite with two 4th level slots and three 3rd l
 | Divine Smite (2024, level 1) | Hit | `2d8` damage | 1× ⚡ |
 | Eldritch Smite (level 5 slot) | Hit | `6d8` damage, Prone | 1× |
 | Hex | Hit | `1d6` damage | ∞ |
-| Vex mastery | Hit | Vex | ∞ |
+| Vex mastery | Hit | Advantage | ∞ |
+| Guiding Bolt | Hit | Advantage | 1× |
 | Topple mastery | Hit | Prone, with a saving throw | ∞ |
 | Graze mastery with +4 Strength | Miss | `4` damage | ∞ |
 | Heroic Inspiration | Miss | Reroll | 1× |
 | Precision Attack | Miss | Add `1d8` | Superiority dice |
 | Trip Attack | Hit | `1d8` damage, Prone, with a saving throw | Superiority dice |
 | Menacing Attack | Hit | `1d8` damage | Superiority dice |
-| Studied Attacks | Miss | Vex | ∞ |
+| Studied Attacks | Miss | Advantage | ∞ |
 
 ## Analysis settings
 

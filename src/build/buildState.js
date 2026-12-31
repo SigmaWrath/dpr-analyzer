@@ -15,18 +15,17 @@ export const isSave = attack => attack.hitf.includes('SAVE')
 export const isCompatible = (rider, attack) => isSaveTrigger(rider.trigger) === isSave(attack)
 export const isSameHost = (a, b) => a?.attack === b?.attack && a?.lane === b?.lane
 
-// Add an attack, or replace the one that's being edited.
+// Add an attack to the first lane, or replace the one that's being edited.
 // Adding an attack that's identical to another one increases its count instead.
-export function saveAttack(build, attack, lane, editing = null) {
+export function saveAttack(build, attack, editing = null) {
   const { attacks } = build
   if (editing !== null) {
-    const edited = dropIncompatible({ ...build, attacks: attacks.map(item => item.name === editing ? { ...item, ...attack } : item) })
-    return attacks.find(({ name }) => name === editing).lane === lane ? edited : moveAttack(edited, attack.name, lane)
+    return dropIncompatible({ ...build, attacks: attacks.map(item => item.name === editing ? { ...item, ...attack } : item) })
   }
   if (attacks.some(item => isIdentical(item, attack))) {
     return { ...build, attacks: attacks.map(item => isIdentical(item, attack) ? { ...item, times: item.times + attack.times } : item) }
   }
-  return { ...build, attacks: [...attacks, { ...attack, lane, riders: [] }] }
+  return { ...build, attacks: [...attacks, { ...attack, lane: LANES[0], riders: [] }] }
 }
 
 function dropIncompatible(build) {

@@ -22,7 +22,6 @@ function glow(element, color) {
 export default memo(function BuildView({ build, onChange, input, onInputChange, isCrit }) {
   const [tab, setTab] = useState('attack')
   const [editingAttack, setEditingAttack] = useState(null)
-  const [lane, setLane] = useState(LANES[0]) // where the attack in the form goes
   const [riderInput, setRiderInput] = useState(EMPTY_RIDER_INPUT)
   const [editingRider, setEditingRider] = useState(null)
   const [poolInput, setPoolInput] = useState(EMPTY_POOL_INPUT)
@@ -59,15 +58,15 @@ export default memo(function BuildView({ build, onChange, input, onInputChange, 
     setEditingAttack(null)
   }
   const submitAttack = attack => {
-    onChange(state.saveAttack(build, attack, lane, editingAttack))
+    const changed = state.saveAttack(build, attack, editingAttack)
+    onChange(changed)
     if (editingAttack !== null) clearAttack()
-    expand(lane)
+    expand(changed.attacks.find(({ name }) => name === attack.name).lane)
     setLastSaved({ name: attack.name })
   }
   const editAttack = attack => {
     setTab('attack')
     setEditingAttack(attack.name)
-    setLane(attack.lane)
     onInputChange(inputFromAttack(attack))
     showInForm()
   }
@@ -191,8 +190,6 @@ export default memo(function BuildView({ build, onChange, input, onInputChange, 
             <AttackForm
               input={input}
               onChange={onInputChange}
-              lane={lane}
-              onLaneChange={setLane}
               attacks={build.attacks}
               editing={editingAttack}
               onSubmit={submitAttack}

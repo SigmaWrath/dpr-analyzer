@@ -1,20 +1,19 @@
 import { Button, ConfigProvider, Input, Select, Switch } from 'antd'
 import { formulaError } from '../dpr_core/DiceFormula.js'
-import { LANES } from '../dpr_core/round.js'
-import { isIdentical, LANE_NAMES } from './buildState.js'
+import { isIdentical } from './buildState.js'
 import ErrorTooltip from './ErrorTooltip.jsx'
 import { attackFromInput, cleanFormula } from './inputs.js'
 
 const SWITCH_THEME = { components: { Switch: { colorPrimary: '#018689ff', colorPrimaryHover: '#07a7aaff' } } }
 
 // Creates an attack, or edits one if `editing` is its name
-export default function AttackForm({ input, onChange, lane, onLaneChange, attacks, editing, onSubmit, onClear }) {
+export default function AttackForm({ input, onChange, attacks, editing, onSubmit, onClear }) {
   const { name, damage, attackRoll, isSave, saveType, times } = input
   const change = changes => onChange({ ...input, ...changes })
   const attack = attackFromInput(input)
 
   // Adding an identical attack is fine, since it just increases the count
-  const isTaken = attacks.some(item => item.name === attack.name && item.name !== editing && (editing !== null || item.lane !== lane || !isIdentical(item, attack)))
+  const isTaken = attacks.some(item => item.name === attack.name && item.name !== editing && (editing !== null || !isIdentical(item, attack)))
   const nameError = isTaken ? 'Attack name already in use' : ''
   // Empty boxes aren't errors
   const damageError = cleanFormula(damage) && formulaError(damage.trim())
@@ -56,22 +55,12 @@ export default function AttackForm({ input, onChange, lane, onLaneChange, attack
           <Switch checked={isSave} onChange={value => change({ isSave: value })} checkedChildren="Saving Throw" unCheckedChildren="Attack Roll" />
         </ConfigProvider>
       </div>
-      <div className="creator-row">
-        <Input
-          className="creator-grow"
-          placeholder="# of attacks"
-          value={times}
-          maxLength={3}
-          onChange={e => change({ times: e.target.value.replace(/\D/g, '') })}
-        />
-        <Select
-          className="creator-grow"
-          aria-label="Lane"
-          value={lane}
-          onChange={onLaneChange}
-          options={LANES.map(name => ({ value: name, label: LANE_NAMES[name] }))}
-        />
-      </div>
+      <Input
+        placeholder="# of attacks"
+        value={times}
+        maxLength={3}
+        onChange={e => change({ times: e.target.value.replace(/\D/g, '') })}
+      />
       <div className="creator-row creator-buttons">
         <Button htmlType="submit" type="primary" disabled={!canSubmit}>{editing === null ? '+ Add Attack' : 'Save'}</Button>
         <Button color="blue" variant="filled" onClick={onClear}>{editing === null ? 'Clear Input' : 'Cancel'}</Button>
