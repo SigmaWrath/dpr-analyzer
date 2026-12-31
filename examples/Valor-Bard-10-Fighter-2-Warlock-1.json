@@ -1,33 +1,63 @@
 {
   "app": "dpr-analyzer",
-  "version": 1,
+  "version": 2,
   "title": "Valor Bard 10/Fighter 2/Warlock 1",
   "attacks": [
     {
-      "name": "Handaxe + Conjure Minor Elementals",
-      "damagef": "1d6+4+3d8",
+      "name": "Handaxe",
+      "damagef": "1d6+4",
       "hitf": "d20+9",
-      "times": 1
+      "times": 1,
+      "lane": "action",
+      "riders": []
     },
     {
-      "name": "Dagger (Nick) + Conjure Minor Elementals",
-      "damagef": "1d4+4+3d8",
+      "name": "Dagger (Nick)",
+      "damagef": "1d4+4",
       "hitf": "d20+9",
-      "times": 1
+      "times": 1,
+      "lane": "action",
+      "riders": []
     },
     {
-      "name": "Trident (Action Surge, Dual Wielder) + Conjure Minor Elementals",
-      "damagef": "1d8+4+3d8",
+      "name": "Trident (Action Surge, Dual Wielder)",
+      "damagef": "1d8+4",
       "hitf": "d20+9",
-      "times": 2
+      "times": 2,
+      "lane": "action",
+      "riders": []
     },
     {
-      "name": "Eldritch Blast (with Action Surge) + Conjure Minor Elementals",
-      "damagef": "1d10+3d8",
+      "name": "Eldritch Blast (with Action Surge)",
+      "damagef": "1d10",
       "hitf": "d20+9",
-      "times": 6
+      "times": 6,
+      "lane": "action",
+      "riders": []
     }
   ],
+  "riders": [
+    {
+      "name": "Conjure Minor Elementals 5",
+      "trigger": "hit",
+      "effect": "damage",
+      "value": "3d8",
+      "uses": 0,
+      "isBonusAction": false,
+      "condition": "",
+      "save": "",
+      "pool": null,
+      "values": {}
+    }
+  ],
+  "pools": [],
+  "laneRiders": {
+    "action": [
+      "Conjure Minor Elementals 5"
+    ],
+    "bonus": [],
+    "other": []
+  },
   "acs": {
     "min": "10",
     "max": "25",
