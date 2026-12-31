@@ -1,25 +1,19 @@
 {
   "app": "dpr-analyzer",
   "version": 1,
-  "title": "War Cleric Lvl 14",
+  "title": "Celestial Warlock 12/Paladin 2",
   "attacks": [
     {
-      "name": "Warhammer + Divine Strike",
-      "damagef": "1d8+5+2d8",
+      "name": "Greatsword GWF+GWM, Hex, Lifedrinker, Eldritch Smite 5, Divine Smite 5, Radiant Soul",
+      "damagef": "2d6f3+5+5+1d6+1d6+6d8+6d8+5",
       "hitf": "d20+10",
       "times": 1
     },
     {
-      "name": "Warhammer (War Priest)",
-      "damagef": "1d8+5",
+      "name": "Greatsword GWF+GWM, Hex",
+      "damagef": "2d6f3+5+5+1d6",
       "hitf": "d20+10",
-      "times": 1
-    },
-    {
-      "name": "Spirit Guardians (7th level)",
-      "damagef": "7d8",
-      "hitf": "SAVE HALF",
-      "times": 1
+      "times": 2
     }
   ],
   "acs": {
@@ -27,8 +21,8 @@
     "max": "25",
     "test": "18"
   },
-  "graphColor": "#58b0d0",
-  "lowColor": "#d0ffff",
+  "graphColor": "#d9363e",
+  "lowColor": null,
   "isCritFail": true,
   "input": {
     "name": "",
