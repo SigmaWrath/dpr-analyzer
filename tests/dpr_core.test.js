@@ -77,10 +77,9 @@ test('a flat 20 to hit is not a d20', () => {
 })
 
 test('a flat 20 next to a d20 does not change the crit chance', () => {
-  assert.deepEqual(
-    run([['1d4', '20+d20']], { isCritFail: true }),
-    run([['1d4', 'd20+20']], { isCritFail: true }),
-  )
+  const { averages, threeD } = run([['1d4', '20+d20']], { isCritFail: true })
+  const other = run([['1d4', 'd20+20']], { isCritFail: true })
+  assert.deepEqual({ averages, threeD }, { averages: other.averages, threeD: other.threeD })
 })
 
 test('only 20-sided dice crit', () => {

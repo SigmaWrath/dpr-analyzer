@@ -65,6 +65,25 @@ export class Die {
     return this.applyMode(faces)
   }
 
+  // Where a d20 can end up after rerolling one of its dice, given the face that was kept from the first roll
+  facesAfterReroll(keptFace) {
+    const oneDie = new Die(this.sides, '', { reroll: this.reroll }).faces()
+    const result = new Map()
+    const add = (face, prob) => result.set(face, (result.get(face) ?? 0) + prob)
+    if (this.mode === 'D') {
+      // The lowest die is rerolled, but the other one still counts. It was at least as high as the kept face.
+      const others = [...oneDie].filter(([face]) => face >= keptFace).map(([face, prob]) => [face, face === keptFace ? prob : 2 * prob])
+      const total = others.reduce((sum, [, prob]) => sum + prob, 0)
+      for (const [other, otherProb] of others) {
+        for (const [face, prob] of oneDie) add(Math.min(other, face), prob * otherProb / total)
+      }
+    } else {
+      // With advantage, the kept face still counts, since it's better to reroll a lower die
+      for (const [face, prob] of oneDie) add(this.mode ? Math.max(keptFace, face) : face, prob)
+    }
+    return result
+  }
+
   // With advantage or disadvantage on a d20, the rules only let you reroll one of the dice.
   // It's the lowest one, because that always helps the most.
   rerollOneD20() {

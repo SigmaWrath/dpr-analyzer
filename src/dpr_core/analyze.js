@@ -1,35 +1,42 @@
 import { Analyzer } from './Analyzer.js'
-import { Attack } from './Attack.js'
-import { listAttacks } from './round.js'
+import { prepareRound, roundAt, whatIf } from './round.js'
 
 // Round to 1 decimal place. Exact ties go to the even digit (7.25 -> 7.2), where toFixed rounds them up.
 export function roundToTenth(x) {
   return x % 1 === 0.25 ? Math.floor(x) + 0.2 : Number(x.toFixed(1))
 }
 
-// Run the full analysis for the UI. Returns:
+// Run the full analysis for the UI. The build is described in round.js. Returns:
 //   averages:     {AC: average damage}
 //   crossSection: {damage: probability} at the test AC
 //   threeD:       {AC: {damage: probability}}
-//   round:        every attack at the test AC, from listAttacks()
-export function analyze({ title, attacks, acs, isCritFail }) {
-  const build = new Analyzer(title)
-  const entries = attacks.map(({ name, damagef, hitf, times }) => ({
-    name,
-    attack: new Attack({ name, damagef, toHitf: hitf, isCrit: isCritFail }),
-    times: Number(times),
-  }))
-  for (const { attack, times } of entries) build.add(attack, times)
+//   round:        the round at the test AC, for the functions in round.js
+export function analyze({ title, attacks, riders, laneRiders, acs, isCritFail }) {
+  const prepared = prepareRound({ attacks, riders, laneRiders, isCritFail })
+  const simulate = prepared.hasRiders ? simulateInOrder(prepared) : simulateSeparately(title, prepared)
 
   const averages = {}
   const threeD = {}
   for (let ac = Number(acs.min); ac <= Number(acs.max); ac++) {
-    averages[ac] = roundToTenth(build.getAvg(ac))
-    threeD[ac] = Object.fromEntries(build.simulate(ac))
+    const { average, dist } = simulate(ac)
+    averages[ac] = roundToTenth(average)
+    threeD[ac] = Object.fromEntries(dist)
   }
-  const crossSection = Object.fromEntries(build.simulate(Number(acs.test)))
+  const crossSection = Object.fromEntries(simulate(Number(acs.test)).dist)
 
-  const round = listAttacks(entries, Number(acs.test))
+  return { averages, crossSection, threeD, round: roundAt(prepared, Number(acs.test)) }
+}
 
-  return { averages, crossSection, threeD, round }
+// Riders make attacks depend on what happened before them
+function simulateInOrder(prepared) {
+  return ac => whatIf(roundAt(prepared, ac))
+}
+
+// Without riders, the attacks don't affect each other
+function simulateSeparately(title, { steps }) {
+  const build = new Analyzer(title)
+  const times = new Map()
+  for (const { attack } of steps) times.set(attack.attack, (times.get(attack.attack) ?? 0) + 1)
+  for (const [attack, count] of times) build.add(attack, count)
+  return ac => ({ average: build.getAvg(ac), dist: build.simulate(ac) })
 }

@@ -1,67 +1,175 @@
 #root {
-  max-width: 1500px; /* make sure this isn't doing weird shit on large viewports */
-  margin: 0 auto;
-  padding: 0rem;
-  text-align: center;
+  width: 100%;
 }
 
-.logo {
-  height: 6em;
-  padding: 1.5em;
-  will-change: filter;
-  transition: filter 300ms;
-}
-.logo:hover {
-  filter: drop-shadow(0 0 2em #646cffaa);
-}
-.logo.react:hover {
-  filter: drop-shadow(0 0 2em #61dafbaa);
-}
-
-@keyframes logo-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  a:nth-of-type(2) .logo {
-    animation: logo-spin infinite 20s linear;
-  }
-}
-
-.card {
-  padding: 2em;
-}
-
-.read-the-docs {
-  color: #888;
-}
-
-.grid-container {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  grid-template-rows: calc(50vh - 19px) calc(50vh - 19px);
-  width: calc(100vw - 2rem);
-  height: calc(100vh - 2rem);
+.app {
+  height: 100vh;
+  box-sizing: border-box;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
   gap: 10px;
-  background-color: #000000; /* rgb(108, 23, 158) OR rgb(4, 141, 153) OR rgb(15, 147, 159)*/
-  padding: 1rem;
+  background-color: #000000;
 }
 
-.grid-container > div {
-  background-color: #141414; /* #010414 -> 141414 */ 
-  text-align: center;
-  font-size: 20px;
+.view {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
-.item1 {
+.view[hidden] {
+  display: none;
+}
+
+.panel {
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  overflow: hidden;
   border-radius: 10px;
-  padding-left: 10px;
-  overflow: hidden; /* scroll, but how to limit amount of bottom space that shows up?*/
+  background-color: #141414;
+}
+
+.app h4,
+.app h5 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Title, view switch and settings */
+.top-bar {
+  flex: none;
+  padding: 8px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  border-radius: 10px;
+  background-color: #141414;
+}
+
+.top-bar .build-title {
+  flex: 1 1 150px;
+  min-width: 0;
+  margin: 0;
+  inset-inline-start: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings {
+  flex: 0 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+}
+
+.ac-input {
+  width: 108px;
+}
+
+.ac-input .ant-input {
+  text-align: center;
+  padding-inline: 4px;
+}
+
+.ac-input .ant-space-addon {
+  padding-inline: 8px;
+  white-space: nowrap;
+}
+
+.ant-btn.graph-color-button {
+  padding-inline: 4px;
+}
+
+.graph-color-label {
+  margin-right: 4px;
+}
+
+/* Results */
+.results-grid {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.summary-panel {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.summary {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+}
+
+.summary-header {
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.summary-header .ant-btn {
+  margin-left: auto;
+}
+
+.stale-tag {
+  color: #d89614;
+}
+
+.summary-lanes {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 14px 14px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.summary-lanes section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.summary-lanes h5 {
+  color: #8c8c8c;
+  font-weight: 500;
+}
+
+.summary-attack {
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  border: 1px solid #303030;
+  border-radius: 8px;
+}
+
+.summary-attack-title,
+.summary-formulas {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+
+.summary-attack-title span {
+  white-space: nowrap;
+}
+
+.summary-formulas {
+  color: #a6a6a6;
 }
 
 /* The graph fills whatever the damage range doesn't use */
@@ -85,30 +193,6 @@
   text-align: left;
   font-weight: 600;
   color: #ffffff;
-}
-
-.item2 {
-  border-radius: 10px;
-  overflow: hidden;
-}
-
-.item3 {
-  grid-column:2;
-  grid-row: 1 / span 2;
-  border-radius: 10px;
-  padding-left: 10px;
-  overflow: hidden;
-}
-
-.item4 {
-  overflow: hidden;
-  border-radius: 10px;
-  padding-left: 10px;
-}
-
-.item5 {
-  border-radius: 10px;
-  overflow: hidden;
 }
 
 .what-if {
@@ -232,25 +316,6 @@
   transform: translate(-50%, -50%);
 }
 
-.flex-container {
-  display: flex;
-  justify-content: space-around;
-}
-
-.panel-header {
-  color: rgb(138, 138, 138);
-}
-
-.attack-input {
-  text-align: left;
-  margin-left: 1.3vw;
-}
-
-.attack-card {
-  text-align: left;
-  margin-left: 1.3vw;
-}
-
 .formula {
   white-space: normal;
 }
@@ -268,38 +333,6 @@
   text-decoration: underline dotted #6b6b6b;
   text-underline-offset: 4px;
   cursor: help;
-}
-
-.test-ac {
-  color: #03c2c5ff
-}
-
-.analyzer-title {
-  text-align: center;
-  margin-left: 0;
-  margin-right: 1.3vw;
-  flex: 0 0 auto;
-}
-
-.middle-container {
-  display: flex;
-  flex-direction: column;
-  height: 80vh; /* or whatever fixed height you want */
-  overflow: hidden;
-}
-
-.input-stack {
-  flex: 0 0 207px;
-}
-
-.card-stack {
-  flex: 1 1 auto; /* take remaining space */
-  overflow-y: auto;
-  min-height: 0;
-}
-
-.glow-highlight {
-  animation: glow-border 1s ease-out;
 }
 
 @keyframes glow-border {
@@ -327,63 +360,15 @@
   animation: glow-border 0.8s ease-in-out;
 }
 
-.glow-input {
-  animation: glow-secondary 0.8s ease-in-out;
-}
 
-@keyframes glow-secondary {
-  0% {
-    box-shadow: 0 0 0px #141414;
-    border-color: #424242;
-  }
-  35%, 65% {
-    box-shadow: 0 0 12px rgba(15, 175, 215, 0.75);
-    border-color: rgba(15, 175, 215, 0.75);
-  }
-  90%, 100% {
-    box-shadow: 0 0 0px #141414;
-    border-color: #424242;
-  }
-}
-
-.input-stack .ant-switch-inner {
-  white-space: nowrap;
-}
-
-.graph-color-label {
-  margin-right: 4px;
-}
-
-/* Make the settings fit when the middle panel is narrow */
+/* Make everything fit in narrow windows */
 @media (max-width: 1390px) {
   .graph-color-label {
     display: none;
   }
-
-  .settings-row {
-    white-space: nowrap;
-  }
-
-  .ac-input .ant-space-addon,
-  .ac-input .ant-input {
-    padding-inline: 6px;
-  }
-
-  .ac-input .ant-input {
-    text-align: center;
-  }
 }
 
 @media (max-width: 1090px) {
-  .ac-input .ant-space-addon,
-  .ac-input .ant-input {
-    padding-inline: 3px;
-  }
-
-  .settings-row .analyze-button {
-    padding-inline: 8px !important;
-  }
-
   .what-if-results b {
     font-size: 16px;
   }

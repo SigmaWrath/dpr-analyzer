@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { analyze, roundToTenth } from '../src/dpr_core/analyze.js'
-import { pickedOutcome, sampleRound, whatIf } from '../src/dpr_core/round.js'
+import { listAttacks, possiblePicks, sampleRound, whatIf } from '../src/dpr_core/round.js'
 
 const near = (actual, expected, message) => assert.ok(Math.abs(actual - expected) < 1e-9, `${message}: ${actual} vs ${expected}`)
 const total = values => [...values].reduce((a, b) => a + b, 0)
@@ -14,16 +14,16 @@ const attacks = [
 const run = (options = {}) => analyze({ title: '', attacks, acs: { min: 10, max: 25, test: 20 }, isCritFail: true, ...options })
 
 test('lists every attack', () => {
-  const { round } = run()
-  assert.deepEqual(round.map(({ name }) => name), ['Smite', 'Dagger (1 of 2)', 'Dagger (2 of 2)', 'Fireball'])
-  assert.equal(new Set(round.map(({ id }) => id)).size, 4)
-  assert.deepEqual(round.map(({ outcomes }) => outcomes.map(({ id }) => id).join()), ['miss,hit,crit', 'miss,hit,crit', 'miss,hit,crit', 'fail,success'])
+  const list = listAttacks(run().round)
+  assert.deepEqual(list.map(({ name }) => name), ['Smite', 'Dagger (1 of 2)', 'Dagger (2 of 2)', 'Fireball'])
+  assert.equal(new Set(list.map(({ id }) => id)).size, 4)
+  assert.deepEqual(list.map(({ outcomes }) => outcomes.map(({ id }) => id).join()), ['miss,hit,crit', 'miss,hit,crit', 'miss,hit,crit', 'fail,success'])
   const formulas = ({ outcomes }) => outcomes.map(({ formula }) => formula)
-  assert.deepEqual(formulas(round[0]), [undefined, '8d8+7', '17d8+7'])
-  assert.deepEqual(formulas(round[3]), ['8d6', undefined])
-  for (const { outcomes, name } of round) near(total(outcomes.map(({ probability }) => probability)), 1, name)
+  assert.deepEqual(formulas(list[0]), [undefined, '8d8+7', '17d8+7'])
+  assert.deepEqual(formulas(list[3]), ['8d6', undefined])
+  for (const { outcomes, name } of list) near(total(outcomes.map(({ probability }) => probability)), 1, name)
 
-  assert.deepEqual(run({ isCritFail: false }).round[0].outcomes.map(({ id }) => id), ['miss', 'hit'])
+  assert.deepEqual(listAttacks(run({ isCritFail: false }).round)[0].outcomes.map(({ id }) => id), ['miss', 'hit'])
 })
 
 test('no picks is the same as the whole build', () => {
@@ -37,7 +37,7 @@ test('no picks is the same as the whole build', () => {
 test('every combination of outcomes adds up to the whole build', () => {
   const { round, crossSection } = run()
   let combinations = [{}]
-  for (const { id, outcomes } of round) {
+  for (const { id, outcomes } of listAttacks(round)) {
     combinations = combinations.flatMap(picks => outcomes.map(outcome => ({ ...picks, [id]: outcome.id })))
   }
   assert.equal(combinations.length, 54)
@@ -68,11 +68,11 @@ test('picking outcomes', () => {
 })
 
 test('ignores picks that are impossible', () => {
-  const [attack] = run({ attacks: [{ name: 'Sure hit', damagef: '5', hitf: '99', times: 1 }] }).round
-  assert.deepEqual(attack.outcomes.map(({ probability }) => probability), [0, 1])
-  assert.equal(pickedOutcome(attack, { 'Sure hit#1': 'miss' }), null)
-  assert.equal(pickedOutcome(attack, { 'Sure hit#1': 'crit' }), null)
-  assert.equal(whatIf([attack], { 'Sure hit#1': 'miss' }).average, 5)
+  const { round } = run({ attacks: [{ name: 'Sure hit', damagef: '5', hitf: '99', times: 1 }] })
+  assert.deepEqual(listAttacks(round)[0].outcomes.map(({ probability }) => probability), [0, 1])
+  assert.deepEqual(possiblePicks(round, { 'Sure hit#1': 'miss' }), {})
+  assert.deepEqual(possiblePicks(round, { 'Sure hit#1': 'crit', Other: 'hit' }), {})
+  assert.deepEqual(possiblePicks(round, { 'Sure hit#1': 'hit' }), { 'Sure hit#1': 'hit' })
 })
 
 // Repeatable random numbers (mulberry32)
@@ -111,5 +111,5 @@ test('sample rounds work at the ends of the random range', () => {
   assert.equal(sampleRound(round, {}, () => 0).results['Smite#1'].outcome, 'miss')
   assert.equal(sampleRound(round, {}, () => 1 - 1e-16).results['Smite#1'].outcome, 'crit')
   const sureHit = run({ attacks: [{ name: 'Sure hit', damagef: '5', hitf: '99', times: 1 }] }).round
-  assert.deepEqual(sampleRound(sureHit, {}, () => 0), { total: 5, results: { 'Sure hit#1': { outcome: 'hit', damage: 5 } } })
+  assert.deepEqual(sampleRound(sureHit, {}, () => 0), { total: 5, results: { 'Sure hit#1': { outcome: 'hit', damage: 5, used: [] } } })
 })

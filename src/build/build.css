@@ -1,0 +1,392 @@
+.build-view {
+  height: 100%;
+  display: flex;
+  gap: 10px;
+}
+
+.build-side {
+  flex: 0 0 300px;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* The attack and rider forms */
+.creator {
+  flex: none;
+  padding: 14px;
+}
+
+.creator-form {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.creator-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.creator-grow {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.creator-buttons {
+  margin-top: 4px;
+  justify-content: flex-start;
+}
+
+.creator .ant-switch {
+  flex: none;
+}
+
+.creator .ant-switch-inner {
+  white-space: nowrap;
+}
+
+.creator.glow-inputs .ant-input {
+  animation: glow-secondary 0.8s ease-in-out;
+}
+
+@keyframes glow-secondary {
+  0% {
+    box-shadow: 0 0 0px #141414;
+    border-color: #424242;
+  }
+  35%, 65% {
+    box-shadow: 0 0 12px rgba(15, 175, 215, 0.75);
+    border-color: rgba(15, 175, 215, 0.75);
+  }
+  90%, 100% {
+    box-shadow: 0 0 0px #141414;
+    border-color: #424242;
+  }
+}
+
+/* When a rider is used */
+.is-hit { --trigger: #49aa19; }
+.is-crit { --trigger: #d8a614; }
+.is-miss { --trigger: #e0605e; }
+
+.trigger-picker .ant-segmented-item-selected,
+.trigger-picker .ant-segmented-thumb {
+  color: #ffffff;
+  background-color: color-mix(in srgb, var(--trigger) 55%, #141414);
+}
+
+.effect-option {
+  display: block;
+}
+
+.uses-stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid #424242;
+  border-radius: 6px;
+  padding: 3px;
+}
+
+.uses-stepper span[aria-live] {
+  min-width: 32px;
+  text-align: center;
+}
+
+.ant-btn.bonus-toggle.is-on {
+  color: #141414;
+  border-color: #fadb14;
+  background-color: #fadb14;
+}
+
+/* Every rider in the build */
+.library {
+  flex: 1 1 0;
+  padding: 14px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.library h4 {
+  padding: 0 14px;
+}
+
+.library-riders {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 14px 14px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Riders */
+.rider-chip {
+  position: relative;
+  flex: none;
+  min-width: 0;
+  height: 28px;
+  box-sizing: border-box;
+  padding: 0 6px 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid color-mix(in srgb, var(--trigger) 45%, transparent);
+  border-left-width: 4px;
+  border-radius: 6px;
+  background-color: color-mix(in srgb, var(--trigger) 14%, #141414);
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.rider-chip > .anticon:first-child {
+  color: var(--trigger);
+}
+
+.rider-chip .anticon-thunderbolt {
+  color: #fadb14;
+}
+
+.rider-chip[role=button] {
+  cursor: grab;
+  touch-action: none;
+}
+
+.rider-chip.is-highlighted {
+  border-color: var(--trigger);
+  background-color: color-mix(in srgb, var(--trigger) 32%, #141414);
+}
+
+.rider-chip.is-dragging {
+  opacity: 0.35;
+}
+
+.rider-chip.is-overlay {
+  cursor: grabbing;
+  background-color: color-mix(in srgb, var(--trigger) 32%, #141414);
+}
+
+/* Never used where it is */
+.rider-chip.is-unusable:not(.is-dragging) > :not(.chip-button) {
+  opacity: 0.4;
+}
+
+/* The bonus action that a rider might take */
+.rider-chip.is-ghost {
+  border-style: dashed;
+  background: none;
+  opacity: 0.6;
+}
+
+.rider-name,
+.rider-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.5;
+}
+
+.rider-name {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.rider-value {
+  flex: 0 1000 auto; /* names matter more */
+  min-width: 0;
+  color: #a6a6a6;
+}
+
+.rider-uses {
+  margin-left: auto;
+  color: #a6a6a6;
+}
+
+.ant-btn.chip-button {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-width: 0;
+  padding: 0;
+  font-size: 12px;
+  color: #8c8c8c;
+}
+
+.chip-button + .chip-button {
+  margin-left: -4px;
+}
+
+.rider-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.attack-card .rider-stack {
+  margin-top: 10px;
+}
+
+button.add-rider {
+  height: 20px;
+  padding: 0;
+  border: 1px dashed #424242;
+  border-radius: 6px;
+  background: none;
+  color: #8c8c8c;
+  font-size: 11px;
+  line-height: 1;
+}
+
+button.add-rider:hover,
+.rider-stack.is-target button.add-rider {
+  border-color: #646cff;
+  color: #ffffff;
+}
+
+.rider-option .anticon {
+  margin-right: 4px;
+  color: var(--trigger);
+}
+
+/* Lanes */
+.lanes {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.lane {
+  padding: 12px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Leaves room for the menu button in the corner */
+.lane:last-child {
+  padding-bottom: 72px;
+}
+
+.lane-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.lane-attacks {
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lane.is-over,
+.library.is-over {
+  box-shadow: inset 0 0 0 2px #646cff;
+}
+
+/* Attacks */
+.attack-card {
+  position: relative;
+  text-align: left;
+}
+
+.attack-card .ant-card {
+  container-type: inline-size;
+}
+
+/* Put the buttons under the name if they don't fit next to it */
+@container (max-width: 270px) {
+  .attack-card .ant-card-head-wrapper {
+    flex-wrap: wrap;
+  }
+
+  .attack-card .ant-card-head-title {
+    flex: 1 0 100%;
+    padding-bottom: 0;
+  }
+
+  .attack-card .ant-card-extra {
+    margin: 0 0 4px auto;
+  }
+}
+
+.attack-card p {
+  margin: 0;
+}
+
+.attack-card .ant-card-head {
+  padding-inline: 10px;
+}
+
+.attack-card .ant-card-body {
+  padding: 8px 10px 10px;
+}
+
+.card-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.card-handle {
+  cursor: grab;
+  touch-action: none;
+  color: #8c8c8c;
+}
+
+.card-name {
+  overflow-wrap: anywhere;
+}
+
+.card-times {
+  font-size: 13px;
+}
+
+.attack-card.is-dragging {
+  opacity: 0.35;
+}
+
+.attack-card.is-unused {
+  opacity: 0.5;
+}
+
+.attack-card.is-editing .ant-card {
+  border-color: #1668dc;
+}
+
+.attack-card.drop-inside .ant-card {
+  box-shadow: 0 0 0 2px #646cff;
+}
+
+/* Where something will be dropped */
+.drop-before::before,
+.drop-after::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: #646cff;
+}
+
+.drop-before::before { top: -5px; }
+.drop-after::after { bottom: -5px; }
+
+@media (max-width: 1200px) {
+  .build-side {
+    flex-basis: 260px;
+  }
+}

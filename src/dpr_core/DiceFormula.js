@@ -62,6 +62,16 @@ export class DiceFormula {
     return addConstant(result, this.constant)
   }
 
+  // Splits an attack roll into its d20 and everything else, so that the d20 can be rerolled by itself.
+  // Without a d20, everything is in the rest.
+  splitD20() {
+    const group = this.d20()
+    if (!group) return { die: null, rest: this.frequencies() }
+    const others = new DiceFormula(this.formula, { isAttackRoll: true })
+    others.groups.find(other => other.die.sides === 20 && other.critFaces === group.critFaces && !other.isSubtracted && other.die.setSize === 1).count--
+    return { die: group.die, critFaces: group.critFaces, rest: others.frequencies() }
+  }
+
   // On a crit, sets already have twice as many dice in them, and crit-only, maxed
   // or subtracted dice aren't rolled again
   timesRolled({ count, isSubtracted, isSet, isCritOnly, isCritMaxed }) {

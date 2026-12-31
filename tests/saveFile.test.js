@@ -6,9 +6,14 @@ import { parseState, saveFileName, serializeState } from '../src/saveFile.js'
 const state = {
   title: 'Round 1: "Nova"',
   attacks: [
-    { name: 'Dagger', damagef: '1d4+3', hitf: 'Ad20+7', times: 2 },
-    { name: 'Fireball', damagef: '8d6', hitf: 'SAVE HALF', times: 1 },
+    { name: 'Dagger', damagef: '1d4+3', hitf: 'Ad20+7', times: 2, lane: 'bonus', riders: ['Smite', 'Luck'] },
+    { name: 'Fireball', damagef: '8d6', hitf: 'SAVE HALF', times: 1, lane: 'action', riders: [] },
   ],
+  riders: [
+    { name: 'Smite', trigger: 'hit', effect: 'damage', value: '2d8', uses: 1, isBonusAction: true },
+    { name: 'Luck', trigger: 'miss', effect: 'reroll', value: '', uses: 0, isBonusAction: false },
+  ],
+  laneRiders: { action: ['Luck'], bonus: [], other: [] },
   acs: { min: '10', max: '', test: '15' },
   graphColor: '#21b1ceff',
   lowColor: '#102030',
@@ -42,7 +47,7 @@ test('rejects files that are not saves', () => {
   for (const text of ['null', '[]', '5', '{"title": "Other"}']) {
     assert.throws(() => parseState(text), /wasn't saved from DPR Analyzer/)
   }
-  assert.throws(() => parseWith({ version: 2 }), /different version/)
+  assert.throws(() => parseWith({ version: 3 }), /newer version/)
 })
 
 test('rejects invalid settings', () => {
@@ -62,6 +67,27 @@ test('rejects invalid attacks', () => {
     assert.throws(() => parseWithAttack(changes), /has a problem with/, JSON.stringify(changes))
   }
   assert.throws(() => parseWith({ attacks: [state.attacks[0], state.attacks[0]] }), /repeated names/)
+})
+
+test('rejects invalid riders', () => {
+  const [smite, luck] = state.riders
+  for (const changes of [
+    { name: '' }, { trigger: 'save' }, { effect: 'reroll' }, { value: 'abc' }, { value: '' }, { uses: -1 }, { uses: '1' }, { isBonusAction: 1 },
+  ]) {
+    assert.throws(() => parseWith({ riders: [{ ...smite, ...changes }, luck] }), /has a problem with/, JSON.stringify(changes))
+  }
+  assert.throws(() => parseWith({ riders: [smite, luck, luck] }), /repeated names/)
+  assert.throws(() => parseWith({ riders: [luck] }), /the riders of "Dagger"/)
+  assert.throws(() => parseWith({ laneRiders: { other: ['Unknown'] } }), /the other lane/)
+  assert.throws(() => parseWithAttack({ lane: 'reaction' }), /the lane of "Dagger"/)
+})
+
+test('files from version 1 still open', () => {
+  const attacks = state.attacks.map(({ name, damagef, hitf, times }) => ({ name, damagef, hitf, times }))
+  const old = parseWith({ version: 1, attacks, riders: undefined, laneRiders: undefined })
+  assert.deepEqual(old.attacks, attacks.map(attack => ({ ...attack, lane: 'action', riders: [] })))
+  assert.deepEqual(old.riders, [])
+  assert.deepEqual(old.laneRiders, { action: [], bonus: [], other: [] })
 })
 
 test('file names are safe', () => {

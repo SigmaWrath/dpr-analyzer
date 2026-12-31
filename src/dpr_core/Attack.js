@@ -15,6 +15,7 @@ export class Attack {
   constructor({ name, damagef, toHitf, isCrit = false }) {
     this.name = name
     this.damagef = damagef
+    this.toHitf = toHitf
     this.isSave = toHitf.includes('SAVE')
     this.isHalfOnSave = this.isSave && toHitf.includes('HALF')
 
@@ -110,7 +111,7 @@ export class Attack {
 }
 
 // Average and distribution of a damage formula. Penalties can't bring damage below 0.
-function damageRoll(formula) {
+export function damageRoll(formula) {
   const dist = formula.frequencies()
   if (![...dist.keys()].some(value => value < 0)) return { avg: formula.avgRoll(), dist }
 

@@ -4,14 +4,17 @@ A damage calculator for Dungeons & Dragons 5e/5.5e. Describe the attacks your ch
 
 **[Open DPR Analyzer](https://sigmawrath.github.io/dpr-analyzer/)**
 
-![DPR Analyzer showing a level 8 War Cleric's round: two warhammer attacks and Spirit Guardians, with a crit picked and a sample roll](docs/screenshot.jpg)
+![The Build view: a round of greatsword attacks with smites and other riders stacked under them](docs/build.jpg)
+
+![The Results view: graphs of the same round's damage, with a hit picked in the What if panel and a sample roll](docs/results.jpg)
 
 ## Contents
 
 - [Quick start](#quick-start)
 - [Adding attacks](#adding-attacks)
 - [Dice formulas](#dice-formulas)
-- [Managing your attacks](#managing-your-attacks)
+- [Building a round](#building-a-round)
+- [Riders](#riders)
 - [Analysis settings](#analysis-settings)
 - [Reading the results](#reading-the-results)
 - [Saving and importing builds](#saving-and-importing-builds)
@@ -23,17 +26,17 @@ A damage calculator for Dungeons & Dragons 5e/5.5e. Describe the attacks your ch
 
 Let's analyze a character who attacks twice with a dagger, with +7 to hit and +3 to damage.
 
-1. Fill in the form at the top of the middle panel:
+1. Fill in the form in the top left:
    - **Attack name:** `Dagger`
    - **Damage formula:** `1d4+3`
    - **Attack roll formula:** `1d20+7`
    - **# of attacks:** `2`
-2. Click **+ Add Attack**. The attack appears as a card below the form.
-3. Click **Analyze** at the bottom of the panel.
+2. Click **+ Add Attack**. The attack appears as a card in the **Action** lane.
+3. Click **Analyze** in the top right.
 
-The charts fill in, and the bottom left chart shows an average of **7.2** damage per round against AC 15.
+The results open, and the bottom left chart shows an average of **7.2** damage per round against AC 15.
 
-To compare builds, change something and click **Analyze** again. Apart from their colors, the charts only update when you analyze.
+To change something, click **Edit** or switch back to **Build**, then click **Analyze** again. Apart from their colors, the charts only update when you analyze. They're marked **Out of date** if the build changed since then.
 
 ## Adding attacks
 
@@ -104,25 +107,66 @@ Some rules to keep in mind:
 
 A box turns red if its formula isn't valid, and a message tells you what's wrong.
 
-## Managing your attacks
+## Building a round
+
+The Build view has three lanes: **Action**, **Bonus Action** and **Other**, for things like reactions and spells that are already active. Attacks happen from left to right, and from top to bottom within each lane. The order only matters if you use [riders](#riders).
+
+To add an attack to a lane, click its **+ Attack** button and fill in the form. New attacks go to the lane whose button is blue.
 
 Each attack card has these controls:
 
 | Control | What it does |
 |---|---|
-| **☰** | Drag to reorder the cards. The order doesn't affect the results. |
-| **Pencil** | Moves the attack back into the form so you can change it. Click **+ Add Attack** to put it back. |
+| **☰** | Drag to reorder the cards or move them to another lane |
+| **Pencil** | Opens the attack in the form. Click **Save** when you're done. |
 | **+** and **−** | Change the number of attacks. At x0, the card stays but doesn't count. |
 | **Trash can** | Removes the attack |
-
-> [!NOTE]
-> Editing replaces whatever is in the form and takes the attack out of your list until you add it again.
+| **+ Rider** | Adds a rider to the attack |
 
 To rename your build, click the pencil next to the title at the top.
 
+## Riders
+
+A rider is something extra that happens when an attack hits, crits or misses, like Sneak Attack, Divine Smite, Graze or Heroic Inspiration.
+
+To make one, click **+ Rider** on an attack and choose **New rider**, or switch the form to **Rider**. Then choose when it's used:
+
+| When | What it can do |
+|---|---|
+| **Hit** (green) | Deal damage. This includes crits, which double its dice. |
+| **Crit** (yellow) | Deal damage, but only on a crit |
+| **Miss** (red) | Reroll the d20, add to the roll, turn the miss into a hit, or deal damage |
+
+Below that, set how many times you can use it in a round. Going below 1× gives you **∞**, for no limit. Turn on **⚡** if it takes your bonus action.
+
+Every rider is listed in the bottom left. Drag one onto an attack, or onto a lane to use it with every attack there. You can put the same rider on several attacks, and they share its uses. Drag a rider off of an attack or click its **×** to remove it from there.
+
+Riders are used as soon as they can be:
+
+- If an attack has several, the ones at the top go first. Riders on the attack go before the ones on its lane.
+- Each rider is used at most once per attack.
+- You know the target's AC, so something that adds to the roll is only used if it has more than a 50% chance of turning the miss into a hit. With **Evaluate Crit/Fail** on, it's never used on a natural 1.
+- A miss that's turned into a hit is never a crit. A reroll can be.
+- With advantage or disadvantage, only one of the dice is rerolled.
+- You only have one bonus action. If a **⚡** rider uses it, your attacks in the **Bonus Action** lane are skipped. The faded copy in that lane is a reminder.
+- Riders don't work with saving throws.
+
+A rider is dimmed if it can't be used where it is.
+
+Some examples:
+
+| Feature | When | What it does | Uses |
+|---|---|---|---|
+| Sneak Attack (level 5) | Hit | `3d6` damage | 1× |
+| Divine Smite (2024, level 1) | Hit | `2d8` damage | 1× ⚡ |
+| Hex | Hit | `1d6` damage | ∞ |
+| Graze with +4 Strength | Miss | `4` damage | ∞ |
+| Heroic Inspiration | Miss | Reroll | 1× |
+| Favored by the Gods | Miss | Add `2d4` | 1× |
+
 ## Analysis settings
 
-These are at the bottom of the middle panel:
+These are at the top of the page:
 
 - **Min AC** and **Max AC:** the range of ACs to analyze. Min must be lower than Max.
 - **Test AC:** the AC to look at in detail in the top-left chart.
@@ -152,6 +196,7 @@ With it off, natural 1s and 20s are treated like any other roll.
 | **Top left: Damage Distribution** | The probability of each damage total against your Test AC. The bar at 0 is the chance of dealing no damage at all. |
 | **Bottom left: Average Damage per AC** | Your average damage against each AC, with your Test AC highlighted. If there isn't room to write every average, hover over a point to see it. |
 | **Bottom right: What if…** | What happens when your attacks go a certain way |
+| **Middle: Round** | The round you analyzed. Each rider shows how many times it's used in an average round. |
 | **Top right: Damage Distributions** | A 3D view of the damage distribution at every AC in your range |
 
 You can hover over any chart to see its values. Probabilities are rounded to two decimal places, so a very unlikely result can show as 0.00%.
@@ -166,13 +211,15 @@ Pick whether each attack misses, hits or crits against your Test AC, or leave it
 
 Click **Roll** to play out one round at random. The dotted lines mark what you rolled, and **Luck** is the percentage of rounds that it beats. Attacks that you've picked an outcome for always go that way. Your roll stays on screen if you change your picks, so you can compare them.
 
+Riders can make attacks depend on each other, so picking how one goes can change the chances of the others. **Skip** means that a rider took the bonus action.
+
 When you pick a hit, crit or failed save, you'll see the simplified formula it rolls and its average. With **Evaluate Crit/Fail** on, you can also hover over the damage formula on an attack card to see its crit version.
 
 ## Saving and importing builds
 
 Builds aren't saved automatically, so **reloading or closing the page clears them**. To keep one, click the **⋯** button in the bottom right corner:
 
-- **Save** downloads your build as a `.json` file, named after its title. It includes your attacks, settings and anything you've typed in the form.
+- **Save** downloads your build as a `.json` file, named after its title. It includes your attacks, riders, settings and anything you've typed in the attack form.
 - **Import** restores a build from one of those files and analyzes it. This **replaces your current build**, so save that first if you want to keep it.
 - **Help** opens this guide.
 
@@ -186,21 +233,21 @@ DPR Analyzer calculates exact probabilities. It doesn't simulate random rolls, s
 
 1. Each damage formula becomes a list of every possible total and its probability.
 2. For each AC, the chance to hit is the chance that the attack roll equals or beats the AC. That's combined with the damage, crits and misses to get the odds for a single attack.
-3. The attacks are combined to get the odds for the whole round. They're treated as independent of each other.
+3. The attacks are combined to get the odds for the whole round. If there are riders, the attacks are worked out in order, keeping track of every combination of riders that could be used up by then.
 
 It makes some simplifying assumptions:
 
 - Saving throws fail 50% of the time, whatever the save DC.
 - Half damage is rounded down in the damage distributions, but not in the averages. With half-damage saves, the two can differ slightly.
-- Resistances, vulnerabilities and rerolls aren't included.
-- Once-per-turn effects, like Sneak Attack, can't be tied to your first hit. You can estimate them by adding the damage to just one of your attacks.
+- Resistances and vulnerabilities aren't included.
+- Riders are used at the first opportunity, so they're never saved for later, like holding a smite for a crit. For that, make it a **Crit** rider.
+- Riders can't affect other attacks, like Vex does, or give you extra ones.
 
 ## Troubleshooting
 
 | Problem | What to check |
 |---|---|
-| **+ Add Attack** is grayed out | Every field in the form needs a value. |
-| **+ Add Attack** does nothing | Look for a red box. Either a formula isn't valid or the name is used by a different attack. |
+| **+ Add Attack** is grayed out | Every field in the form needs a value, and none of them can be red. That means a formula isn't valid or the name is used by a different attack. |
 | **Analyze** is grayed out | You need at least one attack, all three ACs, and a Min AC lower than the Max AC. |
 | The charts don't match my attacks | Click **Analyze** again after making changes. |
 | The page freezes while analyzing | Very large builds, with hundreds of dice, can take several seconds. |
@@ -232,7 +279,9 @@ Then open http://localhost:5173/dpr-analyzer/.
 
 | Location | What's there |
 |---|---|
-| `src/App.jsx` | The interface |
+| `src/App.jsx` | The page, which connects everything below |
+| `src/build/` | The Build view: forms, attack cards, riders and lanes |
+| `src/results/` | The Results view: graphs, round summary and What if |
 | `src/dpr_core/` | The dice engine, which doesn't depend on the interface |
 | `src/saveFile.js` | Reading and writing save files |
 | `tests/` | Tests, including results recorded from the original Python version |
