@@ -57,6 +57,13 @@ export function moveAttack(build, name, lane, before = null) {
   return { ...build, attacks: insertBefore(build.attacks.filter(item => item.name !== name), attack, item => item.name === before) }
 }
 
+// Move a rider or a pool to another place in the list of all of them
+//   key: 'riders' or 'pools'
+export function reorder(build, key, name, index) {
+  const others = build[key].filter(item => item.name !== name)
+  return { ...build, [key]: others.toSpliced(index, 0, build[key].find(item => item.name === name)) }
+}
+
 function insertBefore(list, item, isNext) {
   const index = list.findIndex(isNext)
   return index === -1 ? [...list, item] : list.toSpliced(index, 0, item)

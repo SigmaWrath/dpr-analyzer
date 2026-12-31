@@ -64,15 +64,10 @@ export function RiderChip({ rider, problem, isDragging, isHighlighted, onHover, 
   )
 }
 
-export function PoolChip({ pool, isHighlighted, onHover, onEdit, onDelete }) {
+export function PoolLabel({ pool, actions, className = '', ...props }) {
   const { name, tiers } = pool
   return (
-    <div
-      className={`rider-chip is-pool${isHighlighted ? ' is-highlighted' : ''}`}
-      onMouseEnter={() => onHover(name)}
-      onMouseLeave={() => onHover(null)}
-      onClick={onEdit}
-    >
+    <div className={`rider-chip is-pool ${className}`} {...props}>
       <RiderIcon type="pool" />
       <span className="rider-text">
         <span className="rider-name">{name}</span>
@@ -80,7 +75,23 @@ export function PoolChip({ pool, isHighlighted, onHover, onEdit, onDelete }) {
           <Fragment key={tier.name}> <span className="rider-value">{tier.name} {tier.uses}×{i < tiers.length - 1 && ','}</span></Fragment>
         ))}
       </span>
-      <EditButtons onEdit={onEdit} onDelete={onDelete} />
+      {actions}
     </div>
+  )
+}
+
+export function PoolChip({ pool, isDragging, isHighlighted, onHover, onGrab, onEdit, onDelete, ...props }) {
+  const classes = ['is-draggable', isDragging && 'is-dragging', isHighlighted && 'is-highlighted']
+  return (
+    <PoolLabel
+      pool={pool}
+      className={classes.filter(Boolean).join(' ')}
+      onMouseEnter={() => onHover(pool.name)}
+      onMouseLeave={() => onHover(null)}
+      onPointerDown={onGrab}
+      onClick={onEdit}
+      actions={<EditButtons onEdit={onEdit} onDelete={onDelete} />}
+      {...props}
+    />
   )
 }

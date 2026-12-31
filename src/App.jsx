@@ -49,7 +49,8 @@ export default function App() {
   const [results, setResults] = useState(null)
   // How the What if panel is set up: the picked outcomes, and the last roll
   const [explored, setExplored] = useState(NOTHING_EXPLORED)
-  const settingsKey = ({ attacks, riders, pools, laneRiders, acs, isCritFail }) => JSON.stringify([attacks, riders, pools, laneRiders, acs, isCritFail])
+  const byName = list => list.toSorted((a, b) => a.name < b.name ? -1 : 1) // the order of these lists doesn't change anything
+  const settingsKey = ({ attacks, riders, pools, laneRiders, acs, isCritFail }) => JSON.stringify([attacks, byName(riders), byName(pools), laneRiders, acs, isCritFail])
   const isStale = results !== null && settingsKey(results.state) !== settingsKey({ ...build, acs, isCritFail: isCrit })
 
   const [messageApi, messageHolder] = message.useMessage()

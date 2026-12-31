@@ -145,7 +145,7 @@ Then fill in the rest:
 - **Shield:** the target gets a saving throw against the condition. If there isn't one, it's against the damage.
 - **⚡:** it takes your bonus action
 
-Every rider is listed in the bottom left. Drag one onto an attack, or onto the name of a lane or the empty space in it to use it with every attack there. You can put the same rider in several places, and they share its uses. To take a rider off, click its **×** or drag it back to the list. Click a rider to edit it.
+Every rider is listed in the bottom left. Drag one onto an attack, or onto the name of a lane or the empty space in it to use it with every attack there. You can put the same rider in several places, and they share its uses. To take a rider off, click its **×** or drag it back to the list. Click a rider to edit it. You can also drag riders and pools up and down in the list to reorder them, which doesn't change the results.
 
 Riders are used as soon as they can be:
 

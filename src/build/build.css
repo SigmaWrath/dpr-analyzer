@@ -1,11 +1,13 @@
+/* The same margins as the Round panel */
 .build-view {
+  --panel-padding: 16px 29px;
   height: 100%;
   display: flex;
   gap: 10px;
 }
 
 .build-side {
-  flex: 0 0 350px; /* fits "Half damage on success" */
+  flex: 0 0 380px; /* fits "Half damage on success" */
   min-width: 0;
   min-height: 0;
   display: flex;
@@ -16,7 +18,7 @@
 /* The attack and rider forms */
 .creator {
   flex: none;
-  padding: 14px;
+  padding: var(--panel-padding);
 }
 
 .creator-form {
@@ -134,6 +136,7 @@
 
 /* Every rider in the build */
 .library {
+  position: relative;
   flex: 1 1 0;
 }
 
@@ -144,7 +147,7 @@
 .library-riders {
   height: 100%;
   box-sizing: border-box;
-  padding: 14px;
+  padding: var(--panel-padding);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -182,10 +185,6 @@
 .rider-chip.is-draggable {
   cursor: grab;
   touch-action: none;
-}
-
-.rider-chip.is-pool {
-  cursor: pointer;
 }
 
 .rider-mark {
@@ -262,6 +261,7 @@
 }
 
 .attack-card .rider-stack {
+  clear: both; /* stay below the button for prone, even if it doesn't fit next to the formula */
   margin-top: 10px;
 }
 
@@ -275,7 +275,7 @@
 
 .lane {
   position: relative;
-  padding: 12px;
+  padding: var(--panel-padding);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -317,7 +317,7 @@ button.lane-header:hover .anticon {
 
 .is-collapsed button.lane-header {
   height: 100%;
-  padding: 14px 0;
+  padding: 16px 0;
   justify-content: flex-start;
   flex-direction: column;
 }
@@ -419,6 +419,7 @@ button.lane-header:hover .anticon {
 
 button.prone-toggle {
   float: right;
+  margin-bottom: 8px;
   padding: 0 6px;
   border: 1px solid #424242;
   border-radius: 6px;
@@ -450,4 +451,15 @@ button.prone-toggle {
 
 .attack-card.is-target .ant-card {
   box-shadow: 0 0 0 2px #646cff;
+}
+
+/* Leave more room for the cards in narrow windows */
+@media (max-width: 1200px) {
+  .build-view {
+    --panel-padding: 14px;
+  }
+
+  .build-side {
+    flex-basis: 350px;
+  }
 }

@@ -8,7 +8,7 @@ import AttackForm from './AttackForm.jsx'
 import * as state from './buildState.js'
 import { EMPTY_ATTACK_INPUT, EMPTY_POOL_INPUT, EMPTY_RIDER_INPUT, inputFromAttack } from './inputs.js'
 import PoolForm from './PoolForm.jsx'
-import { PoolChip, RiderChip, RiderLabel } from './RiderChip.jsx'
+import { PoolChip, PoolLabel, RiderChip, RiderLabel } from './RiderChip.jsx'
 import RiderForm from './RiderForm.jsx'
 import { useDrag, useSlide } from './useDrag.js'
 
@@ -37,6 +37,7 @@ export default memo(function BuildView({ build, onChange, input, onInputChange, 
 
   const creatorRef = useRef(null)
   const lanesRef = useRef(null)
+  const libraryRef = useRef(null)
 
   const [lastSaved, setLastSaved] = useState(null)
   useEffect(() => {
@@ -112,6 +113,7 @@ export default memo(function BuildView({ build, onChange, input, onInputChange, 
     clearPool()
   }
   const editPool = pool => {
+    if (drag.wasDragged()) return
     setTab('pool')
     setEditingPool(pool.name)
     setIsPoolForRider(false)
@@ -134,9 +136,17 @@ export default memo(function BuildView({ build, onChange, input, onInputChange, 
       }
     },
     lanesRef,
+    libraryRef,
   })
   const { shown, item, target } = drag
   useSlide(lanesRef)
+  useSlide(libraryRef)
+  const listed = (kind, name) => ({
+    'data-listed': kind,
+    'data-name': name,
+    'data-flip': `${kind}:${name}`,
+    isDragging: item?.kind === kind && item.name === name && target?.listIndex !== undefined,
+  })
 
   const findRider = name => build.riders.find(rider => rider.name === name)
   const isHighlighted = ({ name, pool }) => hovered !== null && (hovered.rider === name || (pool !== null && hovered.pool === pool))
@@ -210,11 +220,12 @@ export default memo(function BuildView({ build, onChange, input, onInputChange, 
             <PoolForm input={poolInput} onChange={setPoolInput} pools={build.pools} editing={editingPool} onSubmit={submitPool} onClear={clearPool} />}
         </div>
         <div className={`panel library${item?.kind === 'rider' && item.host && !target ? ' is-over' : ''}`}>
-          <div className="library-riders">
+          <div className="library-riders" ref={libraryRef}>
             <h4>Riders</h4>
-            {build.riders.map(rider => (
+            {shown.riders.map(rider => (
               <RiderChip
                 key={rider.name}
+                {...listed('rider', rider.name)}
                 rider={rider}
                 isHighlighted={isHighlighted(rider)}
                 onHover={hoverRider}
@@ -224,12 +235,14 @@ export default memo(function BuildView({ build, onChange, input, onInputChange, 
               />
             ))}
             {build.pools.length > 0 && <h4 className="pools-title">Pools</h4>}
-            {build.pools.map(pool => (
+            {shown.pools.map(pool => (
               <PoolChip
                 key={pool.name}
+                {...listed('pool', pool.name)}
                 pool={pool}
                 isHighlighted={hovered?.pool === pool.name}
                 onHover={name => setHovered(name && { pool: name })}
+                onGrab={event => drag.start(event, { kind: 'pool', name: pool.name })}
                 onEdit={() => editPool(pool)}
                 onDelete={() => deletePool(pool.name)}
               />
@@ -244,7 +257,7 @@ export default memo(function BuildView({ build, onChange, input, onInputChange, 
             name={name}
             count={shown.attacks.filter(attack => attack.lane === name).length}
             isCollapsed={Boolean(collapsed[name])}
-            isTarget={item?.kind === 'rider' ? target?.host.lane === name : Boolean(collapsed[name]) && target?.lane === name}
+            isTarget={item?.kind === 'rider' ? target?.host?.lane === name : Boolean(collapsed[name]) && target?.lane === name}
             onToggle={() => setCollapsed(current => ({ ...current, [name]: !current[name] }))}
           >
             {riderStack({ lane: name })}
@@ -276,11 +289,12 @@ export default memo(function BuildView({ build, onChange, input, onInputChange, 
       </div>
       {item &&
         <div ref={drag.overlayRef} className="drag-overlay" style={drag.overlay}>
-          {item.kind === 'attack'
-            ? <AttackCard attack={build.attacks.find(({ name }) => name === item.name)} isOverlay>
-                {state.getStack(build, { attack: item.name }).map(name => <RiderLabel key={name} rider={findRider(name)} className="in-overlay" />)}
-              </AttackCard>
-            : <RiderLabel rider={findRider(item.name)} className="is-overlay" />}
+          {item.kind === 'attack' &&
+            <AttackCard attack={build.attacks.find(({ name }) => name === item.name)} isOverlay>
+              {state.getStack(build, { attack: item.name }).map(name => <RiderLabel key={name} rider={findRider(name)} className="in-overlay" />)}
+            </AttackCard>}
+          {item.kind === 'rider' && <RiderLabel rider={findRider(item.name)} className="is-overlay" />}
+          {item.kind === 'pool' && <PoolLabel pool={build.pools.find(({ name }) => name === item.name)} className="is-overlay" />}
         </div>}
     </div>
   )
