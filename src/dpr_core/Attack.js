@@ -2,7 +2,7 @@ import { DiceFormula, simplifyFormula } from './DiceFormula.js'
 import { addProbability, halveDist, scaleDist, superpositionDists } from './probabilityUtils.js'
 
 // Saving throws are assumed to fail half of the time
-const SAVE_FAIL_CHANCE = 0.5
+export const SAVE_FAIL_CHANCE = 0.5
 
 // What an attack's damage formula turns into on a critical hit, or null if the attack can't crit
 export function critVersion({ damagef, hitf }) {

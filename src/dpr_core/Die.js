@@ -21,6 +21,14 @@ export class Die {
     this.setSize = setSize
   }
 
+  // The same die with extra sources of advantage (1) or disadvantage (-1). Having both always cancels out.
+  withAdvantage(sources) {
+    const hasAdvantage = this.mode === 'A' || this.mode === 'E' || sources.includes(1)
+    const hasDisadvantage = this.mode === 'D' || sources.includes(-1)
+    const mode = hasAdvantage && hasDisadvantage ? '' : hasDisadvantage ? 'D' : this.mode === 'E' ? 'E' : hasAdvantage ? 'A' : ''
+    return new Die(this.sides, mode, this)
+  }
+
   // Average roll
   avg() {
     if (this.floor > 1 || this.reroll > 0 || this.setSize > 1) {

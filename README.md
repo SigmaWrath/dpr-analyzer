@@ -14,7 +14,7 @@ A damage calculator for Dungeons & Dragons 5e/5.5e. Describe the attacks your ch
 - [Adding attacks](#adding-attacks)
 - [Dice formulas](#dice-formulas)
 - [Building a round](#building-a-round)
-- [Riders](#riders)
+- [Riders](#riders), including [advantage](#advantage) and [pools](#pools)
 - [Analysis settings](#analysis-settings)
 - [Reading the results](#reading-the-results)
 - [Saving and importing builds](#saving-and-importing-builds)
@@ -109,37 +109,43 @@ A box turns red if its formula isn't valid, and a message tells you what's wrong
 
 ## Building a round
 
-The Build view has three lanes: **Action**, **Bonus Action** and **Other**, for things like reactions and spells that are already active. Attacks happen from left to right, and from top to bottom within each lane. The order only matters if you use [riders](#riders).
+The Build view has three lanes: **Action**, **Bonus Action** and **Other**, which is for things like reactions and spells that are already active. Attacks happen from left to right, and from top to bottom within each lane. The order only matters if you use [riders](#riders).
 
-To add an attack to a lane, click its **+ Attack** button and fill in the form. New attacks go to the lane whose button is blue.
+Choose a lane next to **# of attacks** when you add an attack. Click the name of a lane to collapse it, which makes the others wider. **Other** starts out collapsed.
+
+To move an attack, drag it from anywhere on its card. It goes to the nearest place, so you don't need to be exact, and pressing Escape puts it back.
 
 Each attack card has these controls:
 
 | Control | What it does |
 |---|---|
-| **☰** | Drag to reorder the cards or move them to another lane |
 | **Pencil** | Opens the attack in the form. Click **Save** when you're done. |
 | **+** and **−** | Change the number of attacks. At x0, the card stays but doesn't count. |
 | **Trash can** | Removes the attack |
-| **+ Rider** | Adds a rider to the attack |
 
 To rename your build, click the pencil next to the title at the top.
 
 ## Riders
 
-A rider is something extra that happens when an attack hits, crits or misses, like Sneak Attack, Divine Smite, Graze or Heroic Inspiration.
-
-To make one, click **+ Rider** on an attack and choose **New rider**, or switch the form to **Rider**. Then choose when it's used:
+A rider is something extra that happens when an attack goes a certain way, like Sneak Attack, Vex or Trip Attack. Switch the form to **Rider** to make one, and choose when it's used:
 
 | When | What it can do |
 |---|---|
-| **Hit** (green) | Deal damage. This includes crits, which double its dice. |
-| **Crit** (yellow) | Deal damage, but only on a crit |
-| **Miss** (red) | Reroll the d20, add to the roll, turn the miss into a hit, or deal damage |
+| **Hit** (green) | Deal damage or cause a condition. This includes crits, which double its dice. |
+| **Crit** (yellow) | The same, but only on a crit |
+| **Miss** (red) | Reroll the d20, add to the roll, turn the miss into a hit, or the same as a hit |
+| **Fail** (blue) | Deal damage or cause a condition when the target fails the save of a saving throw attack |
+| **Save** (purple) | Make the target reroll a save that it succeeded on, or the same as a fail |
 
-Below that, set how many times you can use it in a round. Going below 1× gives you **∞**, for no limit. Turn on **⚡** if it takes your bonus action.
+Then fill in the rest:
 
-Every rider is listed in the bottom left. Drag one onto an attack, or onto a lane to use it with every attack there. You can put the same rider on several attacks, and they share its uses. Drag a rider off of an attack or click its **×** to remove it from there.
+- **Damage formula:** optional if it causes a condition
+- **Vex** or **Prone:** see [Advantage](#advantage)
+- **Uses:** how many times you can use it in a round. Going below 1× gives you **∞**, for no limit. The button next to it shares uses with other riders, using a [pool](#pools).
+- **Shield:** the target gets a saving throw against the condition. If there isn't one, it's against the damage.
+- **⚡:** it takes your bonus action
+
+Every rider is listed in the bottom left. Drag one onto an attack, or onto the name of a lane or the empty space in it to use it with every attack there. You can put the same rider in several places, and they share its uses. To take a rider off, click its **×** or drag it back to the list. Click a rider to edit it.
 
 Riders are used as soon as they can be:
 
@@ -149,20 +155,47 @@ Riders are used as soon as they can be:
 - A miss that's turned into a hit is never a crit. A reroll can be.
 - With advantage or disadvantage, only one of the dice is rerolled.
 - You only have one bonus action. If a **⚡** rider uses it, your attacks in the **Bonus Action** lane are skipped. The faded copy in that lane is a reminder.
-- Riders don't work with saving throws.
+- Damage that has its own saving throw isn't doubled on a crit.
 
 A rider is dimmed if it can't be used where it is.
 
-Some examples:
+### Advantage
+
+- **Vex** gives advantage to your next attack roll, whether or not it hits.
+- **Prone** lasts for the rest of the round. Melee attacks have advantage, and ranged attacks have disadvantage.
+
+If a rider can knock the target prone, each attack has a button that says **Melee**, **Ranged** or **Standing**. Click it to change it. **Standing** is for attacks that happen after the target gets up, and is the default in the **Other** lane.
+
+Advantage and disadvantage cancel out, no matter how many of each there are. Elven Accuracy (`E`) keeps its third die.
+
+### Pools
+
+A pool is something that several riders share, like superiority dice or spell slots. Switch the form to **Pool**, or make one from the uses of a rider. An attack can only use each pool once, so you can't use two maneuvers on the same hit.
+
+If a pool has different kinds of uses, click **+ Tier** and put the best one at the top. Each rider then gets a formula for every tier, and uses the best one that's left. Leave a formula empty if the rider can't use that tier.
+
+For example, here's 2014's Divine Smite with two 4th level slots and three 3rd level slots:
+
+1. Make a pool named `Spell Slots` with the tiers `4th` (2×) and `3rd` (3×).
+2. Make a **Hit** rider named `Divine Smite` that uses the pool, with `5d8` for `4th` and `4d8` for `3rd`.
+3. Drag it onto your attack. Your first two hits use the 4th level slots.
+
+### Examples
 
 | Feature | When | What it does | Uses |
 |---|---|---|---|
 | Sneak Attack (level 5) | Hit | `3d6` damage | 1× |
 | Divine Smite (2024, level 1) | Hit | `2d8` damage | 1× ⚡ |
+| Eldritch Smite (level 5 slot) | Hit | `6d8` damage, Prone | 1× |
 | Hex | Hit | `1d6` damage | ∞ |
-| Graze with +4 Strength | Miss | `4` damage | ∞ |
+| Vex mastery | Hit | Vex | ∞ |
+| Topple mastery | Hit | Prone, with a saving throw | ∞ |
+| Graze mastery with +4 Strength | Miss | `4` damage | ∞ |
 | Heroic Inspiration | Miss | Reroll | 1× |
-| Favored by the Gods | Miss | Add `2d4` | 1× |
+| Precision Attack | Miss | Add `1d8` | Superiority dice |
+| Trip Attack | Hit | `1d8` damage, Prone, with a saving throw | Superiority dice |
+| Menacing Attack | Hit | `1d8` damage | Superiority dice |
+| Studied Attacks | Miss | Vex | ∞ |
 
 ## Analysis settings
 
@@ -219,7 +252,7 @@ When you pick a hit, crit or failed save, you'll see the simplified formula it r
 
 Builds aren't saved automatically, so **reloading or closing the page clears them**. To keep one, click the **⋯** button in the bottom right corner:
 
-- **Save** downloads your build as a `.json` file, named after its title. It includes your attacks, riders, settings and anything you've typed in the attack form.
+- **Save** downloads your build as a `.json` file, named after its title. It includes your attacks, riders, pools, settings and anything you've typed in the attack form.
 - **Import** restores a build from one of those files and analyzes it. This **replaces your current build**, so save that first if you want to keep it.
 - **Help** opens this guide.
 
@@ -233,7 +266,7 @@ DPR Analyzer calculates exact probabilities. It doesn't simulate random rolls, s
 
 1. Each damage formula becomes a list of every possible total and its probability.
 2. For each AC, the chance to hit is the chance that the attack roll equals or beats the AC. That's combined with the damage, crits and misses to get the odds for a single attack.
-3. The attacks are combined to get the odds for the whole round. If there are riders, the attacks are worked out in order, keeping track of every combination of riders that could be used up by then.
+3. The attacks are combined to get the odds for the whole round. If there are riders, the attacks are worked out in order, keeping track of everything that could have happened by then, like which riders are used up and whether the target is prone.
 
 It makes some simplifying assumptions:
 
@@ -241,7 +274,7 @@ It makes some simplifying assumptions:
 - Half damage is rounded down in the damage distributions, but not in the averages. With half-damage saves, the two can differ slightly.
 - Resistances and vulnerabilities aren't included.
 - Riders are used at the first opportunity, so they're never saved for later, like holding a smite for a crit. For that, make it a **Crit** rider.
-- Riders can't affect other attacks, like Vex does, or give you extra ones.
+- Riders can't give you extra attacks or reroll damage.
 
 ## Troubleshooting
 

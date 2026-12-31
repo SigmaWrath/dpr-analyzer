@@ -11,8 +11,8 @@ export function roundToTenth(x) {
 //   crossSection: {damage: probability} at the test AC
 //   threeD:       {AC: {damage: probability}}
 //   round:        the round at the test AC, for the functions in round.js
-export function analyze({ title, attacks, riders, laneRiders, acs, isCritFail }) {
-  const prepared = prepareRound({ attacks, riders, laneRiders, isCritFail })
+export function analyze({ title, attacks, riders, pools, laneRiders, acs, isCritFail }) {
+  const prepared = prepareRound({ attacks, riders, pools, laneRiders, isCritFail })
   const simulate = prepared.hasRiders ? simulateInOrder(prepared) : simulateSeparately(title, prepared)
 
   const averages = {}

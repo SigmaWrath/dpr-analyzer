@@ -79,18 +79,22 @@ export default function Settings({
 
   return (
     <div className="settings">
-      <ErrorTooltip error={acError ? 'Min AC must be lower than Max AC' : ''} value={acs.min}>
-        <ACInput label="Min AC" status={acError} value={acs.min} onChange={setAC('min')} />
-      </ErrorTooltip>
-      <ErrorTooltip error={acError ? 'Max AC must be greater than Min AC' : ''} value={acs.max}>
-        <ACInput label="Max AC" status={acError} value={acs.max} onChange={setAC('max')} />
-      </ErrorTooltip>
-      <ACInput label="Test AC" value={acs.test} onChange={setAC('test')} />
-      <GraphColorPicker graphColor={graphColor} lowColor={lowColor} setGraphColor={setGraphColor} setLowColor={setLowColor} />
-      <Checkbox checked={isCrit} onChange={e => setIsCrit(e.target.checked)}>Evaluate Crit/Fail</Checkbox>
-      <Badge dot={isStale} offset={[-4, 4]} title="The build changed since it was analyzed">
-        <Button color="green" variant="solid" icon={<CheckOutlined />} disabled={!canAnalyze} loading={isLoading} onClick={onAnalyze}>Analyze</Button>
-      </Badge>
+      <div className="settings-row">
+        <GraphColorPicker graphColor={graphColor} lowColor={lowColor} setGraphColor={setGraphColor} setLowColor={setLowColor} />
+        <Checkbox checked={isCrit} onChange={e => setIsCrit(e.target.checked)}>Evaluate Crit/Fail</Checkbox>
+        <Badge dot={isStale} offset={[-4, 4]} title="The build changed since it was analyzed">
+          <Button color="green" variant="solid" icon={<CheckOutlined />} disabled={!canAnalyze} loading={isLoading} onClick={onAnalyze}>Analyze</Button>
+        </Badge>
+      </div>
+      <div className="settings-row">
+        <ErrorTooltip error={acError ? 'Min AC must be lower than Max AC' : ''} value={acs.min}>
+          <ACInput label="Min AC" status={acError} value={acs.min} onChange={setAC('min')} />
+        </ErrorTooltip>
+        <ErrorTooltip error={acError ? 'Max AC must be greater than Min AC' : ''} value={acs.max}>
+          <ACInput label="Max AC" status={acError} value={acs.max} onChange={setAC('max')} />
+        </ErrorTooltip>
+        <ACInput label="Test AC" value={acs.test} onChange={setAC('test')} />
+      </div>
     </div>
   )
 }

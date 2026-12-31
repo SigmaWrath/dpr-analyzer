@@ -74,6 +74,9 @@
 .is-hit { --trigger: #49aa19; }
 .is-crit { --trigger: #d8a614; }
 .is-miss { --trigger: #e0605e; }
+.is-fail { --trigger: #3c89e8; }
+.is-success { --trigger: #9a6be0; }
+.is-pool { --trigger: #8c8c8c; }
 
 .trigger-picker .ant-segmented-item-selected,
 .trigger-picker .ant-segmented-thumb {
@@ -81,8 +84,30 @@
   background-color: color-mix(in srgb, var(--trigger) 55%, #141414);
 }
 
-.effect-option {
+.creator .ant-segmented-item-label {
+  padding-inline: 4px;
+}
+
+.option {
   display: block;
+}
+
+.tier-label {
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.uses-control {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  gap: 8px;
+}
+
+.add-tier {
+  align-self: flex-start;
 }
 
 .uses-stepper {
@@ -99,29 +124,46 @@
   text-align: center;
 }
 
-.ant-btn.bonus-toggle.is-on {
+/* Buttons that stay on. Their colors have to win against antd's hover styles. */
+.creator .ant-btn.toggle {
+  flex: none;
+}
+
+.creator .ant-btn.toggle.is-on:is(*, :hover, :active, :focus) {
+  color: #ffffff;
+  border-color: #1668dc;
+  background: #1668dc;
+}
+
+.creator .ant-btn.toggle.is-bonus:is(*, :hover, :active, :focus) {
   color: #141414;
   border-color: #fadb14;
-  background-color: #fadb14;
+  background: #fadb14;
+}
+
+.creator .ant-btn.toggle.pool-button {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.pool-button span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Every rider in the build */
 .library {
   flex: 1 1 0;
-  padding: 14px 0 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
 }
 
-.library h4 {
-  padding: 0 14px;
+.pools-title {
+  padding-top: 8px;
 }
 
 .library-riders {
-  flex: 1 1 auto;
-  min-height: 0;
-  padding: 0 14px 14px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 14px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -157,9 +199,18 @@
   color: #fadb14;
 }
 
-.rider-chip[role=button] {
+.rider-chip.is-draggable {
   cursor: grab;
   touch-action: none;
+}
+
+.rider-chip.is-pool {
+  cursor: pointer;
+}
+
+.rider-mark {
+  display: flex;
+  color: #a6a6a6;
 }
 
 .rider-chip.is-highlighted {
@@ -172,7 +223,6 @@
 }
 
 .rider-chip.is-overlay {
-  cursor: grabbing;
   background-color: color-mix(in srgb, var(--trigger) 32%, #141414);
 }
 
@@ -201,12 +251,13 @@
 }
 
 .rider-value {
-  flex: 0 1000 auto; /* names matter more */
+  flex: 1 1 0; /* whatever the name doesn't need */
   min-width: 0;
   color: #a6a6a6;
 }
 
 .rider-uses {
+  flex: none;
   margin-left: auto;
   color: #a6a6a6;
 }
@@ -235,38 +286,16 @@
   margin-top: 10px;
 }
 
-button.add-rider {
-  height: 20px;
-  padding: 0;
-  border: 1px dashed #424242;
-  border-radius: 6px;
-  background: none;
-  color: #8c8c8c;
-  font-size: 11px;
-  line-height: 1;
-}
-
-button.add-rider:hover,
-.rider-stack.is-target button.add-rider {
-  border-color: #646cff;
-  color: #ffffff;
-}
-
-.rider-option .anticon {
-  margin-right: 4px;
-  color: var(--trigger);
-}
-
 /* Lanes */
 .lanes {
   flex: 1 1 0;
   min-width: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 
 .lane {
+  position: relative;
   padding: 12px;
   overflow-y: auto;
   display: flex;
@@ -279,10 +308,51 @@ button.add-rider:hover,
   padding-bottom: 72px;
 }
 
-.lane-header {
+button.lane-header {
+  flex: none;
+  padding: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.lane-header .anticon {
+  font-size: 11px;
+  color: #8c8c8c;
+}
+
+button.lane-header:hover .anticon {
+  color: #ffffff;
+}
+
+/* A narrow strip with its name going down */
+.lane.is-collapsed {
+  padding: 0;
+  overflow: hidden;
+}
+
+.is-collapsed button.lane-header {
+  height: 100%;
+  padding: 14px 0;
+  justify-content: flex-start;
+  flex-direction: column;
+}
+
+.is-collapsed .lane-header > span:nth-child(2) {
+  writing-mode: vertical-rl;
+}
+
+.lane-count {
+  min-width: 20px;
+  border-radius: 10px;
+  background: #303030;
+  font-size: 12px;
+  line-height: 20px;
 }
 
 .lane-attacks {
@@ -342,9 +412,45 @@ button.add-rider:hover,
 }
 
 .card-handle {
-  cursor: grab;
   touch-action: none;
   color: #8c8c8c;
+}
+
+.attack-card:not(.is-overlay) {
+  cursor: grab;
+  user-select: none;
+}
+
+.drag-overlay {
+  position: fixed;
+  z-index: 1000;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.drag-overlay .ant-card {
+  box-shadow: 0 8px 24px #000000;
+}
+
+.in-overlay {
+  margin-top: 5px;
+}
+
+.is-dragging-something,
+.is-dragging-something * {
+  cursor: grabbing !important;
+}
+
+button.prone-toggle {
+  float: right;
+  padding: 0 6px;
+  border: 1px solid #424242;
+  border-radius: 6px;
+  background: none;
+  color: #a6a6a6;
+  font-size: 12px;
+  line-height: 20px;
 }
 
 .card-name {
@@ -367,23 +473,9 @@ button.add-rider:hover,
   border-color: #1668dc;
 }
 
-.attack-card.drop-inside .ant-card {
+.attack-card.is-target .ant-card {
   box-shadow: 0 0 0 2px #646cff;
 }
-
-/* Where something will be dropped */
-.drop-before::before,
-.drop-after::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  height: 3px;
-  border-radius: 2px;
-  background: #646cff;
-}
-
-.drop-before::before { top: -5px; }
-.drop-after::after { bottom: -5px; }
 
 @media (max-width: 1200px) {
   .build-side {

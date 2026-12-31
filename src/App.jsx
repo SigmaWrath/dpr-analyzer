@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useMemo, useRef, useState } from 'react'
 import { ConfigProvider, FloatButton, Segmented, Tooltip, Typography, message, theme } from 'antd'
 import { EditOutlined, EllipsisOutlined, ImportOutlined, QuestionCircleOutlined, SaveOutlined } from '@ant-design/icons'
 import './App.css'
@@ -21,8 +21,7 @@ import Settings from './Settings.jsx'
       2. Perhaps: an ability to let you zoom into the graphs, or temporarily make them full screen.
 
    Later:
-      1. More riders: effects on the next attack (Vex), extra attacks, damage rerolls, riders on saving throws,
-          and riders that share a pool of dice or uses.
+      1. More riders: extra attacks and damage rerolls.
       2. Cloud saves: Cognito -> S3. Get IAM right. (Might not be needed, now that builds save to files.)
 */
 
@@ -50,8 +49,10 @@ export default function App() {
   const [results, setResults] = useState(null)
   // How the What if panel is set up: the picked outcomes, and the last roll
   const [explored, setExplored] = useState(NOTHING_EXPLORED)
-  const settingsKey = ({ attacks, riders, laneRiders, acs, isCritFail }) => JSON.stringify([attacks, riders, laneRiders, acs, isCritFail])
+  const settingsKey = ({ attacks, riders, pools, laneRiders, acs, isCritFail }) => JSON.stringify([attacks, riders, pools, laneRiders, acs, isCritFail])
   const isStale = results !== null && settingsKey(results.state) !== settingsKey({ ...build, acs, isCritFail: isCrit })
+
+  const showBuild = useCallback(() => setView('build'), [])
 
   const [messageApi, messageHolder] = message.useMessage()
   const importRef = useRef(null)
@@ -67,6 +68,8 @@ export default function App() {
       const result = analyze(state)
       setResults({ ...result, state })
       setExplored(({ picks }) => ({ picks: stillPossible(result.round, picks), sample: null }))
+      // Draw the graphs before switching to them, so that the switch moves smoothly
+      await new Promise(resolve => setTimeout(resolve, 50))
       setView('results')
     } catch (err) {
       console.error('Error:', err)
@@ -98,7 +101,7 @@ export default function App() {
     }
 
     setBuildTitle(state.title)
-    setBuild({ attacks: state.attacks, riders: state.riders, laneRiders: state.laneRiders })
+    setBuild({ attacks: state.attacks, riders: state.riders, pools: state.pools, laneRiders: state.laneRiders })
     setInput(state.input)
     setACs(state.acs)
     setGraphColor(state.graphColor)
@@ -120,7 +123,7 @@ export default function App() {
       <div className="app">
         <header className="top-bar">
           <Typography.Title
-            level={4}
+            level={3}
             className="build-title"
             title={buildTitle}
             editable={{ onChange: title => setBuildTitle(title.trim() || buildTitle), icon: <EditOutlined />, tooltip: false }}
@@ -146,14 +149,24 @@ export default function App() {
             onAnalyze={() => runAnalysis(currentState())}
           />
         </header>
-        {/* Stays around while looking at the results, so that nothing in the forms is lost */}
-        <main className="view" hidden={view !== 'build'}>
-          <BuildView key={imports} build={build} onChange={setBuild} input={input} onInputChange={setInput} isCrit={isCrit} />
-        </main>
-        {view === 'results' && results &&
-          <main className="view">
-            <Results results={results} explored={explored} onExplore={setExplored} graphColor={graphColor} lowColor={lowColor ?? partnerColor(graphColor)} isStale={isStale} onEdit={() => setView('build')} />
-          </main>}
+        {/* Both views stay around, so that switching is instant and nothing in the forms is lost */}
+        <div className="views">
+          <main className="view" inert={view !== 'build'}>
+            <BuildView key={imports} build={build} onChange={setBuild} input={input} onInputChange={setInput} isCrit={isCrit} />
+          </main>
+          {results &&
+            <main className="view" inert={view !== 'results'}>
+              <Results
+                results={results}
+                explored={explored}
+                onExplore={setExplored}
+                graphColor={graphColor}
+                lowColor={lowColor ?? partnerColor(graphColor)}
+                isStale={isStale}
+                onEdit={showBuild}
+              />
+            </main>}
+        </div>
       </div>
       <FloatButton.Group trigger="click" style={{ insetInlineEnd: 24 }} icon={<EllipsisOutlined />}>
         <Tooltip title="Import" placement="left">
@@ -179,7 +192,7 @@ export default function App() {
 }
 
 // The graphs, with the round that they're for in the middle
-function Results({ results, explored, onExplore, graphColor, lowColor, isStale, onEdit }) {
+const Results = memo(function Results({ results, explored, onExplore, graphColor, lowColor, isStale, onEdit }) {
   const { averages, crossSection, threeD, round, state } = results
 
   const { picks, sample } = explored
@@ -230,7 +243,7 @@ function Results({ results, explored, onExplore, graphColor, lowColor, isStale, 
       </div>
     </div>
   )
-}
+})
 
 // Keep the picks that work after analyzing again. They can be possible by themselves, but not together.
 function stillPossible(round, picks) {

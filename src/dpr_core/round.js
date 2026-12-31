@@ -1,8 +1,13 @@
 import { addDists, addProbability, scaleDist, superpositionDists } from './probabilityUtils.js'
-import { prepareRider, RiderAttack } from './RiderAttack.js'
+import { prepareRiders, RiderAttack } from './RiderAttack.js'
 
 // Attacks happen in this order, and from top to bottom within each lane
 export const LANES = ['action', 'bonus', 'other']
+
+// How an attack is affected by a prone target: melee attacks have advantage, and ranged ones have disadvantage.
+// The other lane is mostly for reactions, and the target has usually stood up by then.
+export const proneEffect = ({ prone, lane }) => prone ?? (lane === 'other' ? 'none' : 'melee')
+const PRONE_ADVANTAGE = { melee: [1], ranged: [-1], none: [] }
 
 // Who has the bonus action. A rider can take it before any bonus action attacks happen, and then they're skipped.
 const FREE = 0
@@ -14,15 +19,17 @@ const MAX_STATES = 3000
 export class TooManyStatesError extends Error {}
 
 // Prepare a round, so that it can be analyzed against different ACs.
-//   attacks:    [{name, damagef, hitf, times, lane, riders: [name]}]
-//   riders:     [rider], as described in RiderAttack.js
+//   attacks:    [{name, damagef, hitf, times, lane, prone, riders: [name]}]. For prone, see proneEffect.
+//   riders:     [rider] and
+//   pools:      [pool], as described in RiderAttack.js
 //   laneRiders: {lane: [rider name]}, for riders that apply to every attack in a lane
-export function prepareRound({ attacks, riders = [], laneRiders = {}, isCritFail }) {
-  const prepared = new Map(riders.map(rider => [rider.name, prepareRider(rider)]))
+export function prepareRound({ attacks, riders = [], pools = [], laneRiders = {}, isCritFail }) {
+  const prepared = prepareRiders(riders, pools)
 
   const steps = [] // every individual attack, in order
   for (const lane of LANES) {
-    for (const { name, damagef, hitf, times, lane: attackLane = 'action', riders: own = [] } of attacks) {
+    for (const item of attacks) {
+      const { name, damagef, hitf, times, lane: attackLane = 'action', riders: own = [] } = item
       if (attackLane !== lane) continue
       const names = [...new Set([...own, ...(laneRiders[lane] ?? [])])]
       const attack = new RiderAttack({
@@ -32,22 +39,29 @@ export function prepareRound({ attacks, riders = [], laneRiders = {}, isCritFail
         isCrit: isCritFail,
         riders: names.map(riderName => prepared.get(riderName)).filter(Boolean),
       })
+      const proneAdvantage = PRONE_ADVANTAGE[proneEffect(item)]
       for (let i = 1; i <= Number(times); i++) {
-        steps.push({ id: `${name}#${i}`, name: Number(times) > 1 ? `${name} (${i} of ${times})` : name, lane, attack })
+        steps.push({ id: `${name}#${i}`, name: Number(times) > 1 ? `${name} (${i} of ${times})` : name, lane, attack, proneAdvantage })
       }
     }
   }
 
-  const limited = [...new Set(steps.flatMap(({ attack }) => attack.riders))].filter(({ limit }) => limit < Infinity)
+  // Everything that can run out: the uses of a rider, or one tier of a pool
+  const resourcesOf = ({ attack }) => new Set(attack.riders.flatMap(({ options }) => options.map(({ resource }) => resource)))
+  const limited = [...new Set(steps.flatMap(step => [...resourcesOf(step)]))].filter(({ limit }) => limit < Infinity)
 
-  // How many more times each rider could come up from each step on, and whether the bonus action still matters.
+  // What still matters from each step on, and how many more times each resource could be used.
   // Rounds that only differ in things that no longer matter are combined.
-  const upcoming = [{ uses: limited.map(() => 0), bonus: false }]
-  for (const { lane, attack } of [...steps].reverse()) {
+  const upcoming = [{ uses: limited.map(() => 0), bonus: false, hasAdvantage: false, isProne: false }]
+  for (const step of [...steps].reverse()) {
     const [next] = upcoming
+    const { lane, attack, proneAdvantage } = step
+    const resources = resourcesOf(step)
     upcoming.unshift({
-      uses: next.uses.map((count, i) => count + Number(attack.riders.includes(limited[i]))),
+      uses: next.uses.map((count, i) => count + Number(resources.has(limited[i]))),
       bonus: next.bonus || lane === 'bonus' || attack.riders.some(({ isBonusAction }) => isBonusAction),
+      hasAdvantage: next.hasAdvantage || attack.die !== null,
+      isProne: next.isProne || (attack.die !== null && proneAdvantage.length > 0) || attack.riders.some(({ condition }) => condition === 'prone'),
     })
   }
 
@@ -59,12 +73,20 @@ export function roundAt(prepared, ac) {
   return { ...prepared, ac, transitions: prepared.steps.map(() => new Map()) }
 }
 
-const simplifyState = ({ uses, bonus }, upcoming) => ({
+// The state of a round between two attacks:
+//   uses:         how much is left of each limited resource
+//   bonus:        who has the bonus action
+//   hasAdvantage: whether the next attack roll has advantage
+//   isProne:      whether the target is prone
+const simplifyState = ({ uses, bonus, hasAdvantage, isProne }, upcoming) => ({
   uses: uses.map((count, i) => Math.min(count, upcoming.uses[i])),
   bonus: upcoming.bonus ? bonus : FREE,
+  hasAdvantage: hasAdvantage && upcoming.hasAdvantage,
+  isProne: isProne && upcoming.isProne,
 })
-const keyOf = ({ uses, bonus }) => `${bonus}:${uses}`
-const startOf = ({ limited, upcoming }) => simplifyState({ uses: limited.map(({ limit }) => limit), bonus: FREE }, upcoming[0])
+const keyOf = ({ uses, bonus, hasAdvantage, isProne }) => `${bonus}${Number(hasAdvantage)}${Number(isProne)}:${uses}`
+const startOf = ({ limited, upcoming }) =>
+  simplifyState({ uses: limited.map(({ limit }) => limit), bonus: FREE, hasAdvantage: false, isProne: false }, upcoming[0])
 
 // Each way that a step can go: [{outcome, next: the state afterwards}]
 function transitionsFrom(round, i, state) {
@@ -72,7 +94,7 @@ function transitionsFrom(round, i, state) {
   const key = keyOf(state)
   if (cache.has(key)) return cache.get(key)
 
-  const { lane, attack } = round.steps[i]
+  const { lane, attack, proneAdvantage } = round.steps[i]
   const { limited, upcoming, ac } = round
   let result
   if (lane === 'bonus' && state.bonus === TAKEN_BY_RIDER) {
@@ -80,14 +102,21 @@ function transitionsFrom(round, i, state) {
     result = [{ outcome, next: simplifyState(state, upcoming[i + 1]) }]
   } else {
     const bonus = lane === 'bonus' ? TAKEN_BY_ATTACK : state.bonus
-    const isAvailable = attack.riders.map(rider => {
-      const index = limited.indexOf(rider)
-      return (index === -1 || state.uses[index] > 0) && !(rider.isBonusAction && bonus !== FREE)
-    })
-    result = attack.outcomes(ac, isAvailable).map(outcome => {
+    const isLeft = ({ resource }) => resource.limit === Infinity || state.uses[limited.indexOf(resource)] > 0
+    // The first option that's left for each rider, such as its highest spell slot
+    const choices = attack.riders.map(({ options, isBonusAction }) => isBonusAction && bonus !== FREE ? -1 : options.findIndex(isLeft))
+    const advantage = [...(state.hasAdvantage ? [1] : []), ...(state.isProne ? proneAdvantage : [])]
+
+    result = attack.outcomes(ac, { choices, advantage, isProne: state.isProne }).map(outcome => {
       const used = outcome.used.map(index => attack.riders[index])
-      const uses = state.uses.map((count, index) => count - Number(used.includes(limited[index])))
-      const next = { uses, bonus: used.some(({ isBonusAction }) => isBonusAction) ? TAKEN_BY_RIDER : bonus }
+      const resources = outcome.used.map(index => attack.riders[index].options[choices[index]].resource)
+      const next = {
+        uses: state.uses.map((count, index) => count - resources.filter(resource => resource === limited[index]).length),
+        bonus: used.some(({ isBonusAction }) => isBonusAction) ? TAKEN_BY_RIDER : bonus,
+        // Attack rolls use up the advantage that they had, but saving throws don't
+        hasAdvantage: Boolean(outcome.givesAdvantage) || (attack.attack.isSave && state.hasAdvantage),
+        isProne: state.isProne || Boolean(outcome.knocksProne),
+      }
       return { outcome: { ...outcome, used: used.map(({ name }) => name) }, next: simplifyState(next, upcoming[i + 1]) }
     })
   }

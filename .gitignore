@@ -36,3 +36,6 @@ ENV/
 .env/
 api/venv/
 pyvenv.cfg
+
+# Vite cache
+.vite

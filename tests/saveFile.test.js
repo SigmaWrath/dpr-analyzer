@@ -10,9 +10,10 @@ const state = {
     { name: 'Fireball', damagef: '8d6', hitf: 'SAVE HALF', times: 1, lane: 'action', riders: [] },
   ],
   riders: [
-    { name: 'Smite', trigger: 'hit', effect: 'damage', value: '2d8', uses: 1, isBonusAction: true },
-    { name: 'Luck', trigger: 'miss', effect: 'reroll', value: '', uses: 0, isBonusAction: false },
+    { name: 'Smite', trigger: 'hit', effect: 'damage', value: '2d8', uses: 1, isBonusAction: true, condition: 'prone', save: 'SAVE', pool: 'Slots', values: { '4th': '5d8', '3rd': '' } },
+    { name: 'Luck', trigger: 'miss', effect: 'reroll', value: '', uses: 0, isBonusAction: false, condition: '', save: '', pool: null, values: {} },
   ],
+  pools: [{ name: 'Slots', tiers: [{ name: '4th', uses: 2 }, { name: '3rd', uses: 3 }] }],
   laneRiders: { action: ['Luck'], bonus: [], other: [] },
   acs: { min: '10', max: '', test: '15' },
   graphColor: '#21b1ceff',
@@ -72,7 +73,8 @@ test('rejects invalid attacks', () => {
 test('rejects invalid riders', () => {
   const [smite, luck] = state.riders
   for (const changes of [
-    { name: '' }, { trigger: 'save' }, { effect: 'reroll' }, { value: 'abc' }, { value: '' }, { uses: -1 }, { uses: '1' }, { isBonusAction: 1 },
+    { name: '' }, { trigger: 'save' }, { effect: 'reroll' }, { value: 'abc' }, { condition: 'stunned' }, { save: 'HALF' }, { pool: 'Unknown' },
+    { values: { '4th': 'abc' } }, { condition: '', values: {} }, { condition: '', pool: null, value: '' }, { uses: -1 }, { uses: '1' }, { isBonusAction: 1 },
   ]) {
     assert.throws(() => parseWith({ riders: [{ ...smite, ...changes }, luck] }), /has a problem with/, JSON.stringify(changes))
   }
@@ -82,11 +84,21 @@ test('rejects invalid riders', () => {
   assert.throws(() => parseWithAttack({ lane: 'reaction' }), /the lane of "Dagger"/)
 })
 
+test('rejects invalid pools', () => {
+  const withTiers = tiers => () => parseWith({ pools: [{ name: 'Slots', tiers }] })
+  assert.throws(withTiers([]), /the pool "Slots"/)
+  assert.throws(withTiers([{ name: '4th', uses: 0 }]), /the uses of "Slots"/)
+  assert.throws(withTiers([{ name: '4th', uses: 1 }, { name: '4th', uses: 1 }]), /repeated names/)
+  assert.throws(withTiers([{ name: '4th', uses: 1 }, { name: '', uses: 1 }]), /the tiers of "Slots"/)
+  assert.throws(() => parseWith({ pools: [...state.pools, ...state.pools] }), /repeated names/)
+})
+
 test('files from version 1 still open', () => {
   const attacks = state.attacks.map(({ name, damagef, hitf, times }) => ({ name, damagef, hitf, times }))
-  const old = parseWith({ version: 1, attacks, riders: undefined, laneRiders: undefined })
+  const old = parseWith({ version: 1, attacks, riders: undefined, pools: undefined, laneRiders: undefined })
   assert.deepEqual(old.attacks, attacks.map(attack => ({ ...attack, lane: 'action', riders: [] })))
   assert.deepEqual(old.riders, [])
+  assert.deepEqual(old.pools, [])
   assert.deepEqual(old.laneRiders, { action: [], bonus: [], other: [] })
 })
 
